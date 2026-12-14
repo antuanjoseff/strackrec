@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:strack_rec/models/alarm_progress.dart';
+import 'package:strack_rec/models/fita_alarm_point.dart';
 // ✅ ADAPTAT: Importem el nou canal de geolocalització atòmic
 import 'package:strack_rec/models/user_position.dart';
 import 'package:strack_rec/notifiers/alarm_settings_notifier.dart';
@@ -23,7 +24,9 @@ class AlarmEngine {
   double _distanceAccumulated = 0.0;
 
   // Fita (Waypoint)
-  LatLng? _fitaProgressPoint;
+  String? _fitaProgressPointId;
+  LatLng? _fitaProgressCoordinates;
+  double? _fitaProgressRadius;
   double? _fitaInitialDistance;
 
   // LÒGICA 1: Desnivell Acumulat (acc)
@@ -104,14 +107,10 @@ class AlarmEngine {
       _checkDistanceAlarm(pos, settings.distanceMeters);
     }
 
-    if (settings.fitaEnabled &&
-        settings.fitaLatitude != null &&
-        settings.fitaLongitude != null) {
-      _checkFitaAlarm(
-        pos,
-        LatLng(settings.fitaLatitude!, settings.fitaLongitude!),
-        settings.fitaMeters,
-      );
+    if (settings.fitaEnabled) {
+      for (final point in settings.pendingFitaPoints) {
+        _checkFitaAlarm(pos, point);
+      }
     }
 
     if (gpsAltitude > 0.1) {
@@ -226,24 +225,35 @@ class AlarmEngine {
 
   void _emitProgress() {
     final s = rootRef.read(alarmSettingsProvider);
-    final point =
-        s.fitaEnabled && s.fitaLatitude != null && s.fitaLongitude != null
-        ? LatLng(s.fitaLatitude!, s.fitaLongitude!)
-        : null;
-    if (point != _fitaProgressPoint) {
-      _fitaProgressPoint = point;
-      _fitaInitialDistance = null;
-    }
     final position = rootRef.read(locationProvider)?.position;
     double? fitaDistance;
     double fitaProgress = 0;
-    if (point != null && position != null) {
-      fitaDistance = _distanceBetween(position, point);
+    FitaAlarmPoint? progressPoint;
+    if (s.fitaEnabled && position != null && s.pendingFitaPoints.isNotEmpty) {
+      progressPoint = s.pendingFitaPoints.reduce(
+        (closest, point) =>
+            _distanceBetween(position, point.toLatLng()) <
+                _distanceBetween(position, closest.toLatLng())
+            ? point
+            : closest,
+      );
+    }
+    final progressCoordinates = progressPoint?.toLatLng();
+    if (progressPoint?.id != _fitaProgressPointId ||
+        progressCoordinates != _fitaProgressCoordinates ||
+        progressPoint?.meters != _fitaProgressRadius) {
+      _fitaProgressPointId = progressPoint?.id;
+      _fitaProgressCoordinates = progressCoordinates;
+      _fitaProgressRadius = progressPoint?.meters;
+      _fitaInitialDistance = null;
+    }
+    if (progressPoint != null && position != null) {
+      fitaDistance = _distanceBetween(position, progressPoint.toLatLng());
       _fitaInitialDistance ??= fitaDistance;
-      final span = _fitaInitialDistance! - s.fitaMeters;
+      final span = _fitaInitialDistance! - progressPoint.meters;
       fitaProgress = span > 0
           ? ((_fitaInitialDistance! - fitaDistance) / span).clamp(0.0, 1.0)
-          : (fitaDistance <= s.fitaMeters ? 1.0 : 0.0);
+          : (fitaDistance <= progressPoint.meters ? 1.0 : 0.0);
     }
 
     print("--- EMIT PROGRESS ---");
@@ -310,11 +320,13 @@ class AlarmEngine {
     }
   }
 
-  void _checkFitaAlarm(LatLng currentPos, LatLng fitaPoint, double threshold) {
-    final distance = _distanceBetween(currentPos, fitaPoint);
-    if (distance <= threshold) {
+  void _checkFitaAlarm(LatLng currentPos, FitaAlarmPoint fitaPoint) {
+    final distance = _distanceBetween(currentPos, fitaPoint.toLatLng());
+    if (distance <= fitaPoint.meters) {
       sounds.playFitaAlarm();
-      rootRef.read(alarmSettingsProvider.notifier).completeFitaAlarm();
+      rootRef
+          .read(alarmSettingsProvider.notifier)
+          .completeFitaAlarm(fitaPoint.id);
     }
   }
 

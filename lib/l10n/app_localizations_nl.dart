@@ -1019,7 +1019,23 @@ class AppLocalizationsNl extends AppLocalizations {
   String get alarmsFitaReached => 'Waypoint bereikt';
 
   @override
-  String get selectFitaMapTitle => 'Selecteer een punt';
+  String alarmsFitaPointSummary(int total, int reached) {
+    return 'Waypoints: $total · bereikt: $reached';
+  }
+
+  @override
+  String alarmsFitaAddPointHint(int count) {
+    return 'Tik op de kaart om waypoints toe te voegen ($count)';
+  }
+
+  @override
+  String get alarmsFitaClearAll => 'Alle waypoints wissen';
+
+  @override
+  String get alarmsFitaRemoveSelected => 'Geselecteerde waypoint verwijderen';
+
+  @override
+  String get selectFitaMapTitle => 'Selecteer waypoints';
 
   @override
   String get selectFitaMapButton => 'Accepteren';
@@ -2043,7 +2059,23 @@ class AppLocalizationsNlBe extends AppLocalizationsNl {
   String get alarmsFitaReached => 'Waypoint bereikt';
 
   @override
-  String get selectFitaMapTitle => 'Selecteer een punt';
+  String alarmsFitaPointSummary(int total, int reached) {
+    return 'Waypoints: $total · bereikt: $reached';
+  }
+
+  @override
+  String alarmsFitaAddPointHint(int count) {
+    return 'Tik op de kaart om waypoints toe te voegen ($count)';
+  }
+
+  @override
+  String get alarmsFitaClearAll => 'Alle waypoints wissen';
+
+  @override
+  String get alarmsFitaRemoveSelected => 'Geselecteerde waypoint verwijderen';
+
+  @override
+  String get selectFitaMapTitle => 'Selecteer waypoints';
 
   @override
   String get selectFitaMapButton => 'Accepteren';

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:strack_rec/l10n/app_localizations.dart';
+import 'package:strack_rec/models/fita_alarm_point.dart';
 import 'package:strack_rec/models/user_position.dart';
 import 'package:strack_rec/notifiers/alarm_settings_notifier.dart';
 import 'package:strack_rec/notifiers/helpers/alarm_engine.dart';
@@ -15,7 +17,6 @@ import 'package:strack_rec/notifiers/helpers/track_sounds.dart';
 import 'package:strack_rec/notifiers/location_notifier.dart';
 import 'package:strack_rec/notifiers/offline_maps_notifier.dart';
 import 'package:strack_rec/screens/fita_waypoint_selection_screen.dart';
-import 'package:strack_rec/screens/main_map/widgets/map_selection_reticle.dart';
 import 'package:strack_rec/screens/settings/tabs/alarm_settings_tab.dart';
 
 class _Location extends LocationNotifier {
@@ -75,6 +76,8 @@ class _MapController implements MapLibreMapController {
   final layers = <String>[];
   final images = <String, Uint8List>{};
   SymbolLayerProperties? markerProperties;
+  final onFeatureTapped = <OnFeatureInteractionCallback>[];
+  List<dynamic> renderedFeatures = [];
 
   @override
   CameraPosition? get cameraPosition =>
@@ -151,6 +154,13 @@ class _MapController implements MapLibreMapController {
   ) async {
     sourceData[sourceId] = data;
   }
+
+  @override
+  Future<List> queryRenderedFeatures(
+    math.Point<double> point,
+    List<String> layerIds,
+    List<Object>? filter,
+  ) async => renderedFeatures;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -247,13 +257,10 @@ void main() {
     expect(map.myLocationTrackingMode, MyLocationTrackingMode.none);
 
     final mapRect = tester.getRect(find.byType(MapLibreMap));
-    final reticleRect = tester.getRect(find.byType(MapFullScreenReticle));
-    final coordinates = find.text('Select on map: --');
+    final coordinates = find.text('Tap the map to add waypoints (1)');
     final coordinatesRect = tester.getRect(coordinates);
     final sliderRect = tester.getRect(find.byType(Slider));
-    expect(reticleRect, mapRect);
-    expect(coordinatesRect.top, greaterThan(mapRect.top));
-    expect(coordinatesRect.bottom, lessThan(mapRect.center.dy));
+    expect(coordinatesRect.top, lessThan(mapRect.top + 100));
     expect(sliderRect.top, greaterThan(mapRect.center.dy));
     expect(sliderRect.bottom, lessThan(mapRect.bottom));
     final cancelRect = tester.getRect(find.byIcon(Icons.close));
@@ -282,7 +289,12 @@ void main() {
     ]);
     expect(controller.images['fita_alarm_icon'], isNotEmpty);
     expect(controller.markerProperties?.iconImage, 'fita_alarm_icon');
-    expect(controller.markerProperties?.iconSize, 0.3);
+    expect(controller.markerProperties?.iconSize, [
+      'case',
+      ['get', 'selected'],
+      0.4,
+      0.3,
+    ]);
     expect(controller.markerProperties?.iconAnchor, 'bottom');
     expect(controller.markerProperties?.iconAllowOverlap, isTrue);
     final markerFeatures =
@@ -316,10 +328,7 @@ void main() {
     selectedPoint.value = null;
     await tester.pump();
     expect(controller.sourceData['fita_alarm']!['features'], isEmpty);
-    expect(
-      controller.sourceData['fita_alarm_radius']!['features'],
-      hasLength(1),
-    );
+    expect(controller.sourceData['fita_alarm_radius']!['features'], isEmpty);
     map.onUserLocationUpdated!(_userLocation(41.1, 2.1));
     map.onUserLocationUpdated!(_userLocation(41.2, 2.2));
     await tester.pump();
@@ -335,6 +344,57 @@ void main() {
       3,
       42,
     ]);
+    map.onMapClick!(math.Point<double>(200, 200), const LatLng(44, 5));
+    await tester.pump();
+    expect(controller.sourceData['fita_alarm']!['features'], hasLength(2));
+    expect(
+      controller.sourceData['fita_alarm_radius']!['features'],
+      hasLength(2),
+    );
+    var selectedProperties =
+        ((controller.sourceData['fita_alarm']!['features'] as List<dynamic>)
+                    .last
+                as Map<String, dynamic>)['properties']
+            as Map<String, dynamic>;
+    expect(selectedProperties['selected'], isTrue);
+    controller.renderedFeatures = [
+      {
+        'properties': {'point_id': 'legacy'},
+      },
+    ];
+    controller.onFeatureTapped.single(
+      math.Point<double>(200, 200),
+      const LatLng(42, 3),
+      'legacy',
+      'fita_alarm_marker',
+      null,
+    );
+    await tester.pump();
+    selectedProperties =
+        ((controller.sourceData['fita_alarm']!['features'] as List<dynamic>)
+                    .first
+                as Map<String, dynamic>)['properties']
+            as Map<String, dynamic>;
+    expect(selectedProperties['selected'], isTrue);
+    await tester.tap(find.byTooltip('Remove selected waypoint'));
+    await tester.pump();
+    expect(controller.sourceData['fita_alarm']!['features'], hasLength(1));
+    final remainingMarker =
+        (controller.sourceData['fita_alarm']!['features'] as List<dynamic>)
+                .single
+            as Map<String, dynamic>;
+    expect(
+      (remainingMarker['geometry'] as Map<String, dynamic>)['coordinates'],
+      [5, 44],
+    );
+    expect(
+      controller.sourceData['fita_alarm_radius']!['features'],
+      hasLength(1),
+    );
+    await tester.tap(find.byTooltip('Clear all waypoints'));
+    await tester.pump();
+    expect(controller.sourceData['fita_alarm']!['features'], isEmpty);
+    expect(controller.sourceData['fita_alarm_radius']!['features'], isEmpty);
 
     controller.target = const LatLng(44, 5);
     controller.zoom = 17.5;
@@ -368,13 +428,16 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Fites: 1 · assolides: 0'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.tune).at(1));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     final screen = tester.widget<FitaWaypointSelectionScreen>(
       find.byType(FitaWaypointSelectionScreen),
     );
-    expect(screen.selectedPoint, const LatLng(42, 3));
+    expect(screen.initialPoints, hasLength(1));
+    expect(screen.initialPoints.single.latitude, 42);
+    expect(screen.initialPoints.single.longitude, 3);
     expect(screen.initialMeters, 50);
     expect(find.byType(AlertDialog), findsNothing);
     await tester.runAsync(() async {
@@ -425,6 +488,8 @@ void main() {
     expect(selectionMap.initialCameraPosition.zoom, 19.25);
     selectionMap.onMapCreated!(_MapController(target: const LatLng(44, 5)));
     await tester.pump();
+    selectionMap.onMapClick!(math.Point<double>(200, 200), const LatLng(44, 5));
+    await tester.pump();
     tester.widget<Slider>(find.byType(Slider).last).onChanged!(10);
     await tester.pump();
     expect(
@@ -448,8 +513,11 @@ void main() {
     await tester.tap(find.text('Desa'));
     await tester.pumpAndSettle();
     final settings = container.read(alarmSettingsProvider);
-    expect(settings.fitaLatitude, 44);
-    expect(settings.fitaLongitude, 5);
+    expect(settings.fitaPoints, hasLength(2));
+    expect(settings.fitaPoints.last.latitude, 44);
+    expect(settings.fitaPoints.last.longitude, 5);
+    expect(settings.fitaPoints.last.meters, 60);
+    expect(find.text('Fites: 2 · assolides: 0'), findsOneWidget);
     expect(settings.fitaMeters, 60);
     expect(settings.fitaEnabled, isFalse);
     expect(tester.takeException(), isNull);

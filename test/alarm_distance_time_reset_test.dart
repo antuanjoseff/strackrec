@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:strack_rec/models/alarm_progress.dart';
+import 'package:strack_rec/models/fita_alarm_point.dart';
 import 'package:strack_rec/models/user_position.dart';
 import 'package:strack_rec/notifiers/alarm_settings_notifier.dart';
 import 'package:strack_rec/notifiers/gps_altitude_notifier.dart';
@@ -64,6 +65,66 @@ class _FakeSounds implements TrackSounds {
 }
 
 void main() {
+  testWidgets('each fita alarm point is reached independently', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final sounds = _FakeSounds();
+    final container = ProviderContainer(
+      overrides: [
+        locationProvider.overrideWith(_TestLocation.new),
+        gpsAltitudeProvider.overrideWith(_TestAltitude.new),
+        alarmEngineProvider.overrideWith(
+          (ref) => AlarmEngine(ref, sounds: sounds),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final notifier = container.read(alarmSettingsProvider.notifier);
+    await notifier.initialized;
+    notifier.setFitaPoints(const [
+      FitaAlarmPoint(id: 'first', latitude: 1, longitude: 1, meters: 50),
+      FitaAlarmPoint(id: 'second', latitude: 0, longitude: 0, meters: 80),
+    ]);
+    notifier.setFitaAlarm(true, 50);
+
+    final location = container.read(locationProvider.notifier) as _TestLocation;
+    location.moveTo(1, 1, 1);
+    await tester.pump();
+    var settings = container.read(alarmSettingsProvider);
+    expect(sounds.fitaCalls, 1);
+    expect(settings.fitaEnabled, isTrue);
+    expect(settings.fitaPointCount, 2);
+    expect(settings.fitaReachedCount, 1);
+    expect(settings.fitaPoints.first.reached, isTrue);
+    expect(settings.fitaPoints.last.reached, isFalse);
+
+    location.moveTo(0, 0, 2);
+    await tester.pump();
+    settings = container.read(alarmSettingsProvider);
+    expect(sounds.fitaCalls, 2);
+    expect(settings.fitaEnabled, isFalse);
+    expect(settings.fitaReached, isTrue);
+    expect(settings.fitaReachedCount, 2);
+    container.read(alarmEngineProvider).stop();
+
+    await tester.pump();
+    final restored = ProviderContainer(
+      overrides: [
+        locationProvider.overrideWith(_TestLocation.new),
+        gpsAltitudeProvider.overrideWith(_TestAltitude.new),
+        alarmEngineProvider.overrideWith(
+          (ref) => AlarmEngine(ref, sounds: _FakeSounds()),
+        ),
+      ],
+    );
+    addTearDown(restored.dispose);
+    await restored.read(alarmSettingsProvider.notifier).initialized;
+    final restoredSettings = restored.read(alarmSettingsProvider);
+    expect(restoredSettings.fitaPointCount, 2);
+    expect(restoredSettings.fitaReachedCount, 2);
+    expect(restoredSettings.fitaPoints.every((point) => point.reached), isTrue);
+    restored.read(alarmEngineProvider).stop();
+  });
+
   testWidgets(
     'reaching the fita persists completion without stopping other alarms',
     (tester) async {

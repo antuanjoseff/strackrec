@@ -417,7 +417,22 @@
   "alarmsFitaSelectMap": "Vælg på kort",
   "alarmsFitaNoPoint": "--",
   "alarmsFitaReached": "Vejpunkt nået",
-  "selectFitaMapTitle": "Vælg et punkt",
+  "alarmsFitaPointSummary": "Vejpunkter: {total} · nået: {reached}",
+  "alarmsFitaAddPointHint": "Tryk på kortet for at tilføje vejpunkter ({count})",
+  "@alarmsFitaAddPointHint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "@alarmsFitaPointSummary": {
+    "placeholders": {
+      "total": { "type": "int" },
+      "reached": { "type": "int" }
+    }
+  },
+  "alarmsFitaClearAll": "Ryd alle vejpunkter",
+  "alarmsFitaRemoveSelected": "Fjern valgt vejpunkt",
+  "selectFitaMapTitle": "Vælg punkter",
   "selectFitaMapButton": "Accepter",
   "selectFitaMapCancel": "ANNULLER"
 }

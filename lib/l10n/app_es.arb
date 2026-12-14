@@ -418,7 +418,22 @@
   "alarmsFitaSelectMap": "Selecciona en el mapa",
   "alarmsFitaNoPoint": "--",
   "alarmsFitaReached": "Hito alcanzado",
-  "selectFitaMapTitle": "Selecciona un punto",
+  "alarmsFitaPointSummary": "Hitos: {total} · alcanzados: {reached}",
+  "alarmsFitaAddPointHint": "Toca el mapa para añadir puntos ({count})",
+  "@alarmsFitaAddPointHint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "@alarmsFitaPointSummary": {
+    "placeholders": {
+      "total": { "type": "int" },
+      "reached": { "type": "int" }
+    }
+  },
+  "alarmsFitaClearAll": "Borrar todos los hitos",
+  "alarmsFitaRemoveSelected": "Borrar el hito seleccionado",
+  "selectFitaMapTitle": "Selecciona los puntos",
   "selectFitaMapButton": "Aceptar",
   "selectFitaMapCancel": "CANCELAR"
 }

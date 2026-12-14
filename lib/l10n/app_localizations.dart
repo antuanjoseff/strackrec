@@ -2104,10 +2104,34 @@ abstract class AppLocalizations {
   /// **'Waypoint reached'**
   String get alarmsFitaReached;
 
+  /// No description provided for @alarmsFitaPointSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Waypoints: {total} · reached: {reached}'**
+  String alarmsFitaPointSummary(int total, int reached);
+
+  /// No description provided for @alarmsFitaAddPointHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the map to add waypoints ({count})'**
+  String alarmsFitaAddPointHint(int count);
+
+  /// No description provided for @alarmsFitaClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all waypoints'**
+  String get alarmsFitaClearAll;
+
+  /// No description provided for @alarmsFitaRemoveSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove selected waypoint'**
+  String get alarmsFitaRemoveSelected;
+
   /// No description provided for @selectFitaMapTitle.
   ///
   /// In en, this message translates to:
-  /// **'Select a point'**
+  /// **'Select points'**
   String get selectFitaMapTitle;
 
   /// No description provided for @selectFitaMapButton.

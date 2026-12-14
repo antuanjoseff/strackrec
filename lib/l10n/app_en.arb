@@ -425,7 +425,22 @@
   "alarmsFitaSelectMap": "Select on map",
   "alarmsFitaNoPoint": "--",
   "alarmsFitaReached": "Waypoint reached",
-  "selectFitaMapTitle": "Select a point",
+  "alarmsFitaPointSummary": "Waypoints: {total} · reached: {reached}",
+  "alarmsFitaAddPointHint": "Tap the map to add waypoints ({count})",
+  "@alarmsFitaAddPointHint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "@alarmsFitaPointSummary": {
+    "placeholders": {
+      "total": { "type": "int" },
+      "reached": { "type": "int" }
+    }
+  },
+  "alarmsFitaClearAll": "Clear all waypoints",
+  "alarmsFitaRemoveSelected": "Remove selected waypoint",
+  "selectFitaMapTitle": "Select points",
   "selectFitaMapButton": "Accept",
   "selectFitaMapCancel": "CANCEL"
 }

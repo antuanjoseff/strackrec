@@ -417,7 +417,22 @@
 "alarmsFitaSelectMap": "Auf Karte auswählen",
 "alarmsFitaNoPoint": "--",
   "alarmsFitaReached": "Wegpunkt erreicht",
-"selectFitaMapTitle": "Punkt auswählen",
+"alarmsFitaPointSummary": "Wegpunkte: {total} · erreicht: {reached}",
+  "alarmsFitaAddPointHint": "Tippe auf die Karte, um Wegpunkte hinzuzufügen ({count})",
+  "@alarmsFitaAddPointHint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+"@alarmsFitaPointSummary": {
+  "placeholders": {
+    "total": { "type": "int" },
+    "reached": { "type": "int" }
+  }
+},
+"alarmsFitaClearAll": "Alle Wegpunkte löschen",
+"alarmsFitaRemoveSelected": "Ausgewählten Wegpunkt löschen",
+"selectFitaMapTitle": "Punkte auswählen",
 "selectFitaMapButton": "Akzeptieren",
 "selectFitaMapCancel": "ABBRECHEN"
 }

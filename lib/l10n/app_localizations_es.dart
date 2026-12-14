@@ -1019,7 +1019,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String get alarmsFitaReached => 'Hito alcanzado';
 
   @override
-  String get selectFitaMapTitle => 'Selecciona un punto';
+  String alarmsFitaPointSummary(int total, int reached) {
+    return 'Hitos: $total · alcanzados: $reached';
+  }
+
+  @override
+  String alarmsFitaAddPointHint(int count) {
+    return 'Toca el mapa para añadir puntos ($count)';
+  }
+
+  @override
+  String get alarmsFitaClearAll => 'Borrar todos los hitos';
+
+  @override
+  String get alarmsFitaRemoveSelected => 'Borrar el hito seleccionado';
+
+  @override
+  String get selectFitaMapTitle => 'Selecciona los puntos';
 
   @override
   String get selectFitaMapButton => 'Aceptar';

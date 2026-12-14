@@ -417,7 +417,22 @@
 "alarmsFitaSelectMap": "Op der Kaart wielen",
 "alarmsFitaNoPoint": "--",
   "alarmsFitaReached": "Punkt erreecht",
-"selectFitaMapTitle": "Wielen en Punkt",
+"alarmsFitaPointSummary": "Punkten: {total} · erreecht: {reached}",
+  "alarmsFitaAddPointHint": "Tippt op d'Kaart fir Punkten derbäizesetzen ({count})",
+  "@alarmsFitaAddPointHint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+"@alarmsFitaPointSummary": {
+  "placeholders": {
+    "total": { "type": "int" },
+    "reached": { "type": "int" }
+  }
+},
+"alarmsFitaClearAll": "All Punkten läschen",
+"alarmsFitaRemoveSelected": "Ausgewielte Punkt läschen",
+"selectFitaMapTitle": "Punkten auswielen",
 "selectFitaMapButton": "Akzeptéieren",
 "selectFitaMapCancel": "OFBRIECHEN"
 }

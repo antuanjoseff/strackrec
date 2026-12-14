@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:reorderable_grid_view/reorderable_grid_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:strack_rec/l10n/app_localizations.dart';
+import 'package:strack_rec/models/fita_alarm_point.dart';
 import 'package:strack_rec/notifiers/alarm_settings_notifier.dart';
 import 'package:strack_rec/notifiers/offline_maps_notifier.dart';
 import 'package:strack_rec/screens/fita_waypoint_selection_screen.dart';
@@ -108,10 +108,6 @@ class _AlarmSettingsTabState extends ConsumerState<AlarmSettingsTab> {
     final progress = ref.watch(alarmProgressProvider).value;
     final notifier = ref.read(alarmSettingsProvider.notifier);
     final sounds = ref.read(alarmEngineProvider).sounds;
-    final point =
-        settings.fitaLatitude != null && settings.fitaLongitude != null
-        ? LatLng(settings.fitaLatitude!, settings.fitaLongitude!)
-        : null;
 
     Widget card({
       required bool active,
@@ -129,6 +125,7 @@ class _AlarmSettingsTabState extends ConsumerState<AlarmSettingsTab> {
       required ValueChanged<double> onSave,
       required VoidCallback onToggle,
       required VoidCallback onPlaySound,
+      String? summaryText,
       bool fita = false,
       bool reached = false,
     }) {
@@ -144,8 +141,9 @@ class _AlarmSettingsTabState extends ConsumerState<AlarmSettingsTab> {
         onPlaySound: onPlaySound,
         fita: fita,
         reached: reached,
+        summaryText: summaryText,
         onConfigure: fita
-            ? () => _configureFita(point, value)
+            ? () => _configureFita(settings.configuredFitaPoints, value)
             : () => _showConfiguration(
                 title: title,
                 value: value,
@@ -185,14 +183,16 @@ class _AlarmSettingsTabState extends ConsumerState<AlarmSettingsTab> {
         active: settings.fitaEnabled,
         icon: Icons.location_on,
         title: t.alarmsFitaTitle,
-        valueText: point == null
+        valueText: settings.fitaPointCount == 0
             ? t.alarmsFitaNoPoint
             : progress?.fitaDistance == null
             ? '--'
             : _formatDistance(progress!.fitaDistance!),
         detailText: '< ${_formatDistance(settings.fitaMeters)}',
         count: settings.fitaAlarmCount,
-        progressValue: point == null ? 0 : progress?.fitaProgress ?? 0,
+        progressValue: settings.pendingFitaPoints.isEmpty
+            ? 0
+            : progress?.fitaProgress ?? 0,
         value: settings.fitaMeters,
         min: 10,
         max: 500,
@@ -207,6 +207,10 @@ class _AlarmSettingsTabState extends ConsumerState<AlarmSettingsTab> {
           notifier.setFitaAlarm(!s.fitaEnabled, s.fitaMeters);
         },
         onPlaySound: sounds.playFitaAlarm,
+        summaryText: t.alarmsFitaPointSummary(
+          settings.fitaPointCount,
+          settings.fitaReachedCount,
+        ),
         fita: true,
         reached: settings.fitaReached,
       ),
@@ -440,6 +444,7 @@ class _AlarmSettingsTabState extends ConsumerState<AlarmSettingsTab> {
     required VoidCallback onConfigure,
     required bool fita,
     required bool reached,
+    String? summaryText,
   }) {
     return Semantics(
       container: true,
@@ -540,6 +545,23 @@ class _AlarmSettingsTabState extends ConsumerState<AlarmSettingsTab> {
                           ),
                         ),
                       ),
+                      if (summaryText != null)
+                        Positioned(
+                          top: 54,
+                          left: 0,
+                          right: 0,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              summaryText,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                          ),
+                        ),
                       Align(
                         alignment: Alignment.bottomCenter,
                         child: Row(
@@ -698,27 +720,22 @@ class _AlarmSettingsTabState extends ConsumerState<AlarmSettingsTab> {
     );
   }
 
-  Future<void> _configureFita(LatLng? point, double meters) async {
-    final result = await Navigator.of(context).push<(LatLng, double)>(
+  Future<void> _configureFita(
+    List<FitaAlarmPoint> points,
+    double meters,
+  ) async {
+    final result = await Navigator.of(context).push<List<FitaAlarmPoint>>(
       MaterialPageRoute(
         builder: (_) => FitaWaypointSelectionScreen(
           isOfflineMode: ref.read(offlineMapsProvider).enabled,
-          selectedPoint: point,
+          selectedPoint: null,
           initialMeters: meters,
+          initialPoints: points,
         ),
       ),
     );
     if (!mounted || result == null) return;
-    final notifier = ref.read(alarmSettingsProvider.notifier);
-    if (result.$1 != point) {
-      notifier.setFitaLocation(result.$1.latitude, result.$1.longitude);
-    }
-    if (result.$2 != meters) {
-      notifier.setFitaAlarm(
-        ref.read(alarmSettingsProvider).fitaEnabled,
-        result.$2,
-      );
-    }
+    ref.read(alarmSettingsProvider.notifier).setFitaPoints(result);
   }
 
   Future<void> _showConfiguration({

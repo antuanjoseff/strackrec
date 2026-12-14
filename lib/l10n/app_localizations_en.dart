@@ -1019,7 +1019,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alarmsFitaReached => 'Waypoint reached';
 
   @override
-  String get selectFitaMapTitle => 'Select a point';
+  String alarmsFitaPointSummary(int total, int reached) {
+    return 'Waypoints: $total · reached: $reached';
+  }
+
+  @override
+  String alarmsFitaAddPointHint(int count) {
+    return 'Tap the map to add waypoints ($count)';
+  }
+
+  @override
+  String get alarmsFitaClearAll => 'Clear all waypoints';
+
+  @override
+  String get alarmsFitaRemoveSelected => 'Remove selected waypoint';
+
+  @override
+  String get selectFitaMapTitle => 'Select points';
 
   @override
   String get selectFitaMapButton => 'Accept';

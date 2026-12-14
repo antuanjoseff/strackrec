@@ -1019,7 +1019,23 @@ class AppLocalizationsDa extends AppLocalizations {
   String get alarmsFitaReached => 'Vejpunkt nået';
 
   @override
-  String get selectFitaMapTitle => 'Vælg et punkt';
+  String alarmsFitaPointSummary(int total, int reached) {
+    return 'Vejpunkter: $total · nået: $reached';
+  }
+
+  @override
+  String alarmsFitaAddPointHint(int count) {
+    return 'Tryk på kortet for at tilføje vejpunkter ($count)';
+  }
+
+  @override
+  String get alarmsFitaClearAll => 'Ryd alle vejpunkter';
+
+  @override
+  String get alarmsFitaRemoveSelected => 'Fjern valgt vejpunkt';
+
+  @override
+  String get selectFitaMapTitle => 'Vælg punkter';
 
   @override
   String get selectFitaMapButton => 'Accepter';

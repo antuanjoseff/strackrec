@@ -417,7 +417,22 @@
   "alarmsFitaSelectMap": "Tria al mapa",
   "alarmsFitaNoPoint": "--",
   "alarmsFitaReached": "Fita assolida",
-  "selectFitaMapTitle": "Selecciona un punt",
+  "alarmsFitaPointSummary": "Fites: {total} · assolides: {reached}",
+  "alarmsFitaAddPointHint": "Toca el mapa per afegir punts ({count})",
+  "@alarmsFitaAddPointHint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "@alarmsFitaPointSummary": {
+    "placeholders": {
+      "total": { "type": "int" },
+      "reached": { "type": "int" }
+    }
+  },
+  "alarmsFitaClearAll": "Esborra totes les fites",
+  "alarmsFitaRemoveSelected": "Esborra la fita seleccionada",
+  "selectFitaMapTitle": "Selecciona els punts",
   "selectFitaMapButton": "Acceptar",
   "selectFitaMapCancel": "CANCEL·LAR"
 }

@@ -7,23 +7,27 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:strack_rec/l10n/app_localizations.dart';
+import 'package:strack_rec/models/fita_alarm_point.dart';
 import 'package:strack_rec/notifiers/location_notifier.dart';
+import 'package:strack_rec/notifiers/map_bearing_provider.dart';
 import 'package:strack_rec/notifiers/offline_maps_notifier.dart';
-import 'package:strack_rec/screens/main_map/widgets/map_selection_reticle.dart';
 import 'package:strack_rec/services/offline_maps_service.dart';
 import 'package:strack_rec/services/permissions_service.dart';
 import 'package:strack_rec/theme/app_colors.dart';
+import 'package:strack_rec/widgets/compass_widget.dart';
 
 class FitaWaypointSelectionScreen extends ConsumerStatefulWidget {
   final bool isOfflineMode;
   final LatLng? selectedPoint;
   final double initialMeters;
+  final List<FitaAlarmPoint> initialPoints;
 
   const FitaWaypointSelectionScreen({
     super.key,
     this.isOfflineMode = false,
     required this.selectedPoint,
     required this.initialMeters,
+    this.initialPoints = const [],
   });
 
   @override
@@ -39,11 +43,13 @@ class _FitaWaypointSelectionScreenState
   static Future<void>? _pendingZoomSave;
 
   MapLibreMapController? mapController;
+  List<FitaAlarmPoint> _points = [];
+  String? _selectedPointId;
+  int _nextPointId = 0;
   SharedPreferences? _preferences;
   String? _styleString;
   String? _pendingOfflineStyle;
   LatLng _initialTarget = const LatLng(41.9794, 2.8214);
-  LatLng? _center;
   bool _locationEnabled = false;
   bool _centeredOnLocation = false;
   bool _styleReady = false;
@@ -54,13 +60,39 @@ class _FitaWaypointSelectionScreenState
   void initState() {
     super.initState();
     _meters = widget.initialMeters.clamp(10, 500);
+    _points = _initialPoints();
+    _selectedPointId = _points.isEmpty ? null : _points.last.id;
+    if (_selectedPointId != null) {
+      _meters = _points.last.meters.clamp(10, 500);
+    }
     _init();
+  }
+
+  List<FitaAlarmPoint> _initialPoints() {
+    if (widget.initialPoints.isNotEmpty) {
+      return List<FitaAlarmPoint>.of(widget.initialPoints);
+    }
+    final point = widget.selectedPoint;
+    if (point == null) return [];
+    return [
+      FitaAlarmPoint(
+        id: 'legacy',
+        latitude: point.latitude,
+        longitude: point.longitude,
+        meters: widget.initialMeters,
+      ),
+    ];
   }
 
   @override
   void didUpdateWidget(covariant FitaWaypointSelectionScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_styleReady && oldWidget.selectedPoint != widget.selectedPoint) {
+    if (widget.initialPoints.isEmpty &&
+        oldWidget.selectedPoint != widget.selectedPoint) {
+      setState(() {
+        _points = _initialPoints();
+        _selectedPointId = _points.isEmpty ? null : _points.last.id;
+      });
       _updateFitaMapFeatures();
     }
   }
@@ -68,7 +100,11 @@ class _FitaWaypointSelectionScreenState
   Future<void> _init() async {
     final location = ref.read(locationProvider);
     _initialTarget =
-        location?.position ?? widget.selectedPoint ?? _initialTarget;
+        location?.position ??
+        widget.selectedPoint ??
+        (widget.initialPoints.isEmpty
+            ? _initialTarget
+            : widget.initialPoints.last.toLatLng());
 
     try {
       final pendingSave = _pendingZoomSave;
@@ -138,6 +174,13 @@ class _FitaWaypointSelectionScreenState
             fontWeight: FontWeight.bold,
           ),
         ),
+        actions: [
+          IconButton(
+            onPressed: _points.isEmpty ? null : _clearAllPoints,
+            tooltip: t.alarmsFitaClearAll,
+            icon: const Icon(Icons.delete_sweep),
+          ),
+        ],
       ),
       body: Stack(
         fit: StackFit.expand,
@@ -147,30 +190,33 @@ class _FitaWaypointSelectionScreenState
           else
             MapLibreMap(
               styleString: _styleString!,
-              onMapCreated: (c) => setState(() => mapController = c),
+              onMapCreated: (controller) {
+                mapController = controller;
+                controller.onFeatureTapped.add(_onFeatureTapped);
+                setState(() {});
+              },
               onStyleLoadedCallback: _onStyleLoadedCallback,
               onCameraIdle: _onCameraIdle,
+              onMapClick: (_, coordinates) => _addPoint(coordinates),
               initialCameraPosition: CameraPosition(
                 target: _initialTarget,
                 zoom: _initialZoom,
               ),
               trackCameraPosition: true,
               compassEnabled: false,
+              onCameraMove: (cameraPosition) {
+                ref
+                    .read(mapBearingProvider.notifier)
+                    .update(cameraPosition.bearing);
+              },
               tiltGesturesEnabled: false,
               myLocationEnabled: _locationEnabled,
               onUserLocationUpdated: _onUserLocationUpdated,
             ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: MapFullScreenReticle(
-                color: AppColors.primary.withAlpha(200),
-              ),
-            ),
-          ),
           Positioned(
             top: 12,
             left: 16,
-            right: 16,
+            right: 72,
             child: IgnorePointer(
               child: Center(
                 child: Container(
@@ -190,7 +236,7 @@ class _FitaWaypointSelectionScreenState
                     ],
                   ),
                   child: Text(
-                    '${t.alarmsFitaSelectMap}: ${_formatCoordinates()}',
+                    t.alarmsFitaAddPointHint(_points.length),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 13,
@@ -202,6 +248,28 @@ class _FitaWaypointSelectionScreenState
               ),
             ),
           ),
+          Positioned(
+            top: 12,
+            right: 16,
+            child: CompassScalePanel(
+              showScale: false,
+              onTapCompass: () =>
+                  mapController?.animateCamera(CameraUpdate.bearingTo(0)),
+            ),
+          ),
+          if (_selectedPointId != null)
+            Positioned(
+              top: 68,
+              right: 20,
+              child: FloatingActionButton.small(
+                heroTag: 'remove-selected-fita',
+                onPressed: _removeSelectedPoint,
+                backgroundColor: Colors.red.shade700,
+                foregroundColor: Colors.white,
+                tooltip: t.alarmsFitaRemoveSelected,
+                child: const Icon(Icons.delete),
+              ),
+            ),
           Positioned(
             left: 16,
             right: 16,
@@ -281,7 +349,7 @@ class _FitaWaypointSelectionScreenState
                           child: ElevatedButton.icon(
                             onPressed: mapController == null
                                 ? null
-                                : _selectPoint,
+                                : _savePoints,
                             icon: const Icon(Icons.check),
                             label: Text(
                               MaterialLocalizations.of(context).saveButtonLabel,
@@ -340,13 +408,45 @@ class _FitaWaypointSelectionScreenState
       await controller.addFillLayer(
         'fita_alarm_radius',
         'fita_alarm_radius_fill',
-        const FillLayerProperties(fillColor: '#1565C0', fillOpacity: 0.16),
+        const FillLayerProperties(
+          fillColor: [
+            'case',
+            ['get', 'selected'],
+            '#EF6C00',
+            ['get', 'reached'],
+            '#2E7D32',
+            '#1565C0',
+          ],
+          fillOpacity: [
+            'case',
+            ['get', 'selected'],
+            0.3,
+            ['get', 'reached'],
+            0.2,
+            0.16,
+          ],
+        ),
       );
       if (!mounted) return;
       await controller.addLineLayer(
         'fita_alarm_radius',
         'fita_alarm_radius_outline',
-        const LineLayerProperties(lineColor: '#1565C0', lineWidth: 2),
+        const LineLayerProperties(
+          lineColor: [
+            'case',
+            ['get', 'selected'],
+            '#EF6C00',
+            ['get', 'reached'],
+            '#2E7D32',
+            '#1565C0',
+          ],
+          lineWidth: [
+            'case',
+            ['get', 'selected'],
+            3,
+            2,
+          ],
+        ),
       );
       if (!mounted) return;
       await controller.addLayer(
@@ -354,10 +454,33 @@ class _FitaWaypointSelectionScreenState
         'fita_alarm_marker',
         const SymbolLayerProperties(
           iconImage: 'fita_alarm_icon',
-          iconSize: 0.3,
+          iconSize: [
+            'case',
+            ['get', 'selected'],
+            0.4,
+            0.3,
+          ],
           iconAnchor: 'bottom',
           iconAllowOverlap: true,
           iconIgnorePlacement: true,
+          textField: [
+            'concat',
+            [
+              'to-string',
+              ['get', 'meters'],
+            ],
+            ' m',
+          ],
+          textSize: 13,
+          textOffset: [0, -2.6],
+          textColor: [
+            'case',
+            ['get', 'selected'],
+            '#EF6C00',
+            '#1565C0',
+          ],
+          textHaloColor: '#FFFFFF',
+          textHaloWidth: 1.5,
         ),
       );
       if (!mounted) return;
@@ -371,27 +494,14 @@ class _FitaWaypointSelectionScreenState
   Future<void> _updateFitaMapFeatures() async {
     final controller = mapController;
     if (controller == null || !_styleReady) return;
-    final point = widget.selectedPoint;
-    final radiusCenter =
-        point ?? _center ?? controller.cameraPosition?.target ?? _initialTarget;
     try {
-      await controller.setGeoJsonSource('fita_alarm', {
-        'type': 'FeatureCollection',
-        'features': [
-          if (point != null)
-            {
-              'type': 'Feature',
-              'properties': <String, dynamic>{},
-              'geometry': {
-                'type': 'Point',
-                'coordinates': [point.longitude, point.latitude],
-              },
-            },
-        ],
-      });
+      await controller.setGeoJsonSource(
+        'fita_alarm',
+        _buildPointFeatureCollection(),
+      );
       await controller.setGeoJsonSource(
         'fita_alarm_radius',
-        _buildRadiusFeatureCollection(radiusCenter, _meters),
+        _buildRadiusFeatureCollection(),
       );
     } on PlatformException catch (error) {
       debugPrint('Error updating fita alarm map features: $error');
@@ -399,18 +509,69 @@ class _FitaWaypointSelectionScreenState
   }
 
   void _setMeters(double meters) {
-    setState(() => _meters = meters);
+    setState(() {
+      _meters = meters;
+      final selectedIndex = _points.indexWhere(
+        (point) => point.id == _selectedPointId,
+      );
+      if (selectedIndex >= 0) {
+        _points[selectedIndex] = _points[selectedIndex].copyWith(
+          meters: meters,
+        );
+      }
+    });
     _updateFitaMapFeatures();
   }
 
-  Map<String, dynamic> _buildRadiusFeatureCollection(
-    LatLng? point,
+  Map<String, dynamic> _buildPointFeatureCollection() {
+    return {
+      'type': 'FeatureCollection',
+      'features': [
+        for (final point in _points)
+          {
+            'type': 'Feature',
+            'properties': {
+              'point_id': point.id,
+              'meters': point.meters.round(),
+              'selected': point.id == _selectedPointId,
+              'reached': point.reached,
+            },
+            'geometry': {
+              'type': 'Point',
+              'coordinates': [point.longitude, point.latitude],
+            },
+          },
+      ],
+    };
+  }
+
+  Map<String, dynamic> _buildRadiusFeatureCollection() {
+    return {
+      'type': 'FeatureCollection',
+      'features': [
+        for (final point in _points)
+          {
+            'type': 'Feature',
+            'properties': {
+              'point_id': point.id,
+              'selected': point.id == _selectedPointId,
+              'reached': point.reached,
+            },
+            'geometry': {
+              'type': 'Polygon',
+              'coordinates': [
+                _buildRadiusCoordinates(point.toLatLng(), point.meters),
+              ],
+            },
+          },
+      ],
+    };
+  }
+
+  List<List<double>> _buildRadiusCoordinates(
+    LatLng point,
     double radiusMeters,
   ) {
-    if (point == null) {
-      return {'type': 'FeatureCollection', 'features': []};
-    }
-
     final latitude = point.latitude * math.pi / 180;
     final longitude = point.longitude * math.pi / 180;
     final angularDistance = radiusMeters / _earthRadiusMeters;
@@ -435,19 +596,77 @@ class _FitaWaypointSelectionScreenState
       ]);
     }
 
-    return {
-      'type': 'FeatureCollection',
-      'features': [
-        {
-          'type': 'Feature',
-          'properties': <String, dynamic>{},
-          'geometry': {
-            'type': 'Polygon',
-            'coordinates': [coordinates],
-          },
-        },
-      ],
-    };
+    return coordinates;
+  }
+
+  Future<void> _onFeatureTapped(
+    math.Point<double> point,
+    LatLng coordinates,
+    String featureId,
+    String layerId,
+    Annotation? annotation,
+  ) async {
+    if (layerId != 'fita_alarm_marker' || !_styleReady) return;
+    try {
+      final features = await mapController?.queryRenderedFeatures(point, const [
+        'fita_alarm_marker',
+      ], null);
+      if (features == null || features.isEmpty) return;
+      final feature = features.first;
+      if (feature is! Map) return;
+      final properties = feature['properties'];
+      if (properties is! Map) return;
+      final id = properties['point_id']?.toString();
+      if (id != null) _selectPoint(id);
+    } on PlatformException catch (error) {
+      debugPrint('Error selecting fita alarm point: $error');
+    }
+  }
+
+  void _selectPoint(String id) {
+    final index = _points.indexWhere((point) => point.id == id);
+    if (index < 0) return;
+    final point = _points[index];
+    setState(() {
+      _selectedPointId = point.id;
+      _meters = point.meters.clamp(10, 500);
+    });
+    _updateFitaMapFeatures();
+  }
+
+  void _addPoint(LatLng coordinates) {
+    final id = '${DateTime.now().microsecondsSinceEpoch}-${_nextPointId++}';
+    setState(() {
+      _points = [
+        ..._points,
+        FitaAlarmPoint(
+          id: id,
+          latitude: coordinates.latitude,
+          longitude: coordinates.longitude,
+          meters: _meters,
+        ),
+      ];
+      _selectedPointId = id;
+    });
+    _updateFitaMapFeatures();
+  }
+
+  void _removeSelectedPoint() {
+    final id = _selectedPointId;
+    if (id == null) return;
+    setState(() {
+      _points = _points.where((point) => point.id != id).toList();
+      _selectedPointId = null;
+    });
+    _updateFitaMapFeatures();
+  }
+
+  void _clearAllPoints() {
+    setState(() {
+      _points = [];
+      _selectedPointId = null;
+    });
+    _updateFitaMapFeatures();
   }
 
   Future<void> _onUserLocationUpdated(UserLocation location) async {
@@ -467,8 +686,6 @@ class _FitaWaypointSelectionScreenState
   void _onCameraIdle() {
     final position = mapController?.cameraPosition;
     if (position != null && mounted) {
-      setState(() => _center = position.target);
-      _updateFitaMapFeatures();
       _saveZoom(position.zoom);
     }
   }
@@ -492,18 +709,9 @@ class _FitaWaypointSelectionScreenState
     });
   }
 
-  String _formatCoordinates() {
-    final target = _center ?? mapController?.cameraPosition?.target;
-    if (target == null) return '--';
-    return '${target.latitude.toStringAsFixed(4)}, ${target.longitude.toStringAsFixed(4)}';
-  }
-
-  void _selectPoint() {
-    if (mapController == null) return;
-
-    // Get the center of the map (where the reticle is pointing)
-    final target = mapController!.cameraPosition?.target ?? _initialTarget;
-
-    Navigator.of(context).pop<(LatLng, double)>((target, _meters));
+  void _savePoints() {
+    Navigator.of(
+      context,
+    ).pop<List<FitaAlarmPoint>>(List<FitaAlarmPoint>.unmodifiable(_points));
   }
 }

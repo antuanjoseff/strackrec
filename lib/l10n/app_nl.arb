@@ -417,7 +417,22 @@
 "alarmsFitaSelectMap": "Selecteer op kaart",
 "alarmsFitaNoPoint": "--",
   "alarmsFitaReached": "Waypoint bereikt",
-"selectFitaMapTitle": "Selecteer een punt",
+"alarmsFitaPointSummary": "Waypoints: {total} · bereikt: {reached}",
+  "alarmsFitaAddPointHint": "Tik op de kaart om waypoints toe te voegen ({count})",
+  "@alarmsFitaAddPointHint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+"@alarmsFitaPointSummary": {
+  "placeholders": {
+    "total": { "type": "int" },
+    "reached": { "type": "int" }
+  }
+},
+"alarmsFitaClearAll": "Alle waypoints wissen",
+"alarmsFitaRemoveSelected": "Geselecteerde waypoint verwijderen",
+"selectFitaMapTitle": "Selecteer waypoints",
 "selectFitaMapButton": "Accepteren",
 "selectFitaMapCancel": "ANNULEREN"
 }

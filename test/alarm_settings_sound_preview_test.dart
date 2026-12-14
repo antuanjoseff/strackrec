@@ -16,7 +16,6 @@ import 'package:strack_rec/notifiers/helpers/alarm_engine.dart';
 import 'package:strack_rec/notifiers/helpers/track_sounds.dart';
 import 'package:strack_rec/notifiers/location_notifier.dart';
 import 'package:strack_rec/screens/fita_waypoint_selection_screen.dart';
-import 'package:strack_rec/screens/main_map/widgets/map_selection_reticle.dart';
 import 'package:strack_rec/screens/settings/tabs/alarm_settings_tab.dart';
 
 class PreviewSettings extends AlarmSettingsNotifier {
@@ -471,14 +470,13 @@ void main() {
       );
       await tester.pump();
       final screen = find.byType(FitaWaypointSelectionScreen);
-      final label = AppLocalizations.of(
-        tester.element(screen),
-      )!.alarmsFitaLabel;
+      final localization = AppLocalizations.of(tester.element(screen))!;
+      final label = localization.alarmsFitaLabel;
       expect(find.text(label), findsOneWidget, reason: '$locale');
       expect(find.text('50 m'), findsOneWidget, reason: '$locale');
-      final reticle = find.byType(MapFullScreenReticle);
+      final mapHint = find.text(localization.alarmsFitaAddPointHint(1));
       expect(
-        tester.getBottomLeft(reticle).dy,
+        tester.getBottomLeft(mapHint).dy,
         lessThan(tester.getTopLeft(find.text(label)).dy),
         reason: '$locale',
       );
