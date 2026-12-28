@@ -9,9 +9,11 @@ double selectMaxSpeed({
 class MaxSpeedAccumulator {
   MaxSpeedAccumulator({
     this.windowSeconds = TrackThresholds.maxSustainedSpeedWindowSeconds,
+    this.peakWindowSeconds = TrackThresholds.maxPeakSpeedWindowSeconds,
   });
 
   final int windowSeconds;
+  final int peakWindowSeconds;
   final List<({DateTime time, double speed})> _recent = [];
   double sustained = 0;
   double smoothed = 0;
@@ -24,10 +26,33 @@ class MaxSpeedAccumulator {
     if (_recent.isNotEmpty && time.isBefore(_recent.last.time)) {
       _recent.clear();
     }
-    if (speed > smoothed) smoothed = speed;
     _recent.add((time: time, speed: speed));
 
-    final windowStart = time.subtract(Duration(seconds: windowSeconds));
+    if (peakWindowSeconds <= 0) {
+      if (speed > smoothed) smoothed = speed;
+    } else {
+      final peakMinimum = _minimumOverWindow(time, peakWindowSeconds);
+      if (peakMinimum != null && peakMinimum > smoothed) {
+        smoothed = peakMinimum;
+      }
+    }
+
+    final sustainedMinimum = _minimumOverWindow(time, windowSeconds);
+    if (sustainedMinimum != null && sustainedMinimum > sustained) {
+      sustained = sustainedMinimum;
+    }
+
+    final retentionSeconds = windowSeconds >= peakWindowSeconds
+        ? windowSeconds
+        : peakWindowSeconds;
+    final retentionStart = time.subtract(Duration(seconds: retentionSeconds));
+    while (_recent.length > 1 && !_recent[1].time.isAfter(retentionStart)) {
+      _recent.removeAt(0);
+    }
+  }
+
+  double? _minimumOverWindow(DateTime time, int seconds) {
+    final windowStart = time.subtract(Duration(seconds: seconds));
     var startIndex = -1;
     for (var i = _recent.length - 1; i >= 0; i--) {
       if (!_recent[i].time.isAfter(windowStart)) {
@@ -35,27 +60,22 @@ class MaxSpeedAccumulator {
         break;
       }
     }
+    if (startIndex < 0) return null;
 
-    if (startIndex >= 0) {
-      final left = _recent[startIndex];
-      var minimum = left.speed;
-      if (left.time != windowStart && startIndex + 1 < _recent.length) {
-        final right = _recent[startIndex + 1];
-        final totalMs = right.time.difference(left.time).inMilliseconds;
-        if (totalMs > 0) {
-          final elapsedMs = windowStart.difference(left.time).inMilliseconds;
-          minimum += (right.speed - minimum) * elapsedMs / totalMs;
-        }
+    final left = _recent[startIndex];
+    var minimum = left.speed;
+    if (left.time != windowStart && startIndex + 1 < _recent.length) {
+      final right = _recent[startIndex + 1];
+      final totalMs = right.time.difference(left.time).inMilliseconds;
+      if (totalMs > 0) {
+        final elapsedMs = windowStart.difference(left.time).inMilliseconds;
+        minimum += (right.speed - minimum) * elapsedMs / totalMs;
       }
-      for (var i = startIndex + 1; i < _recent.length; i++) {
-        if (_recent[i].speed < minimum) minimum = _recent[i].speed;
-      }
-      if (minimum > sustained) sustained = minimum;
     }
-
-    while (_recent.length > 1 && !_recent[1].time.isAfter(windowStart)) {
-      _recent.removeAt(0);
+    for (var i = startIndex + 1; i < _recent.length; i++) {
+      if (_recent[i].speed < minimum) minimum = _recent[i].speed;
     }
+    return minimum;
   }
 
   double maximum(double threshold) => selectMaxSpeed(

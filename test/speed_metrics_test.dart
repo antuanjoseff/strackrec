@@ -19,16 +19,26 @@ void main() {
       expect(maximum.maximum(10), 10);
     });
 
-    test('accepts a smoothed peak above the threshold immediately', () {
-      final maximum = MaxSpeedAccumulator();
-      maximum.add(start, 6);
-      maximum.add(start.add(const Duration(seconds: 5)), 10.1);
-      expect(maximum.maximum(10), 10.1);
-      expect(maximum.maximum(12), 0);
-      maximum.add(start.add(const Duration(seconds: 30)), 7);
-      expect(maximum.maximum(12), 6);
-      expect(maximum.maximum(10), 10.1);
-    });
+    test(
+      'requires a smoothed peak above the threshold to be sustained for 6 seconds',
+      () {
+        final maximum = MaxSpeedAccumulator();
+        maximum.add(start, 12.5);
+        maximum.add(start.add(const Duration(seconds: 2)), 12.5);
+        maximum.add(start.add(const Duration(seconds: 4)), 6);
+        // Short 2-second spike must not trigger the peak max speed.
+        expect(maximum.maximum(10), 0);
+
+        maximum.add(start.add(const Duration(seconds: 10)), 11.5);
+        maximum.add(start.add(const Duration(seconds: 16)), 11.5);
+        expect(maximum.maximum(10), 11.5);
+        expect(maximum.maximum(12), 0);
+
+        maximum.add(start.add(const Duration(seconds: 40)), 7);
+        expect(maximum.maximum(12), 7);
+        expect(maximum.maximum(10), 11.5);
+      },
+    );
 
     test('interpolates the start of an irregular 30-second window', () {
       final maximum = MaxSpeedAccumulator();

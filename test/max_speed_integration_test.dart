@@ -53,7 +53,9 @@ void main() {
     recorder.startRecording();
     final location = container.read(locationProvider.notifier) as TestLocation;
     location.update(position(0, 0));
-    location.update(position(1, 0.00005));
+    for (var s = 1; s <= 7; s++) {
+      location.update(position(s, 0.00005 * s));
+    }
     final peak = container.read(trackRecordingProvider).stats.maxSpeed;
     expect(peak, greaterThan(10));
     await container
@@ -83,7 +85,10 @@ void main() {
     final location = container.read(locationProvider.notifier) as TestLocation;
     location.update(position(0, 0));
     container.read(liveFollowStatsProvider);
-    location.update(position(1, 0.00005));
+    for (var s = 1; s <= 7; s++) {
+      location.update(position(s, 0.00005 * s));
+      container.read(liveFollowStatsProvider);
+    }
     final peak = container.read(liveFollowStatsProvider).maxSpeedKmh;
     expect(peak, greaterThan(10));
     await container
@@ -102,22 +107,15 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'temp_track_data': jsonEncode({
         'points': [
-          {
-            'lat': 0.0,
-            'lon': 0.0,
-            'altitude': 0.0,
-            'timestamp': '2024-01-01T00:00:00Z',
-            'accuracy': 1.0,
-            'speed': 0.0,
-          },
-          {
-            'lat': 0.0,
-            'lon': 0.00005,
-            'altitude': 0.0,
-            'timestamp': '2024-01-01T00:00:01Z',
-            'accuracy': 1.0,
-            'speed': 20.0,
-          },
+          for (var s = 0; s <= 7; s++)
+            {
+              'lat': 0.0,
+              'lon': 0.00005 * s,
+              'altitude': 0.0,
+              'timestamp': '2024-01-01T00:00:0${s}Z',
+              'accuracy': 1.0,
+              'speed': s == 0 ? 0.0 : 20.0,
+            },
         ],
         'recordingState': 2,
       }),
@@ -160,6 +158,12 @@ void main() {
         <trk><trkseg>
           <trkpt lat="0" lon="0"><ele>0</ele><time>2024-01-01T00:00:00Z</time></trkpt>
           <trkpt lat="0" lon="0.00005"><ele>0</ele><time>2024-01-01T00:00:01Z</time></trkpt>
+          <trkpt lat="0" lon="0.00010"><ele>0</ele><time>2024-01-01T00:00:02Z</time></trkpt>
+          <trkpt lat="0" lon="0.00015"><ele>0</ele><time>2024-01-01T00:00:03Z</time></trkpt>
+          <trkpt lat="0" lon="0.00020"><ele>0</ele><time>2024-01-01T00:00:04Z</time></trkpt>
+          <trkpt lat="0" lon="0.00025"><ele>0</ele><time>2024-01-01T00:00:05Z</time></trkpt>
+          <trkpt lat="0" lon="0.00030"><ele>0</ele><time>2024-01-01T00:00:06Z</time></trkpt>
+          <trkpt lat="0" lon="0.00035"><ele>0</ele><time>2024-01-01T00:00:07Z</time></trkpt>
         </trkseg></trk>
       </gpx>
     ''');

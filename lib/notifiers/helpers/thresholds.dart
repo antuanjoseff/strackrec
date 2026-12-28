@@ -73,6 +73,9 @@ class TrackThresholds {
   // Finestra temporal mínima per considerar una velocitat màxima sostinguda (segons)
   static const int maxSustainedSpeedWindowSeconds = 30;
 
+  // Finestra temporal mínima per validar un pic de velocitat per sobre del llindar (segons)
+  static const int maxPeakSpeedWindowSeconds = 6;
+
   // Optimització de memòria MapLibre: consolidació del track base cada N metres
   static const double mapTrackConsolidationDistanceMeters = 150.0;
 }
