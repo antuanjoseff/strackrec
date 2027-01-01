@@ -62,7 +62,7 @@ class TrackThresholds {
       sustainedSpeedWindowSeconds; // compatibilitat amb codi existent
   static const double minSpeedWindowMeters = 12.0; // finestra espacial mínima
 
-  // Velocitat corregida per punt: mitjana mòbil de 5 punts vàlids
+  // Velocitat corregida per punt: mediana mòbil de 5 punts vàlids
   static const int speedSmoothingWindow = 5;
   static const double speedMinAccuracyMeters = 5.0;
   static const double speedEstablishedMinAccuracyMeters = 10.0;
@@ -70,11 +70,14 @@ class TrackThresholds {
   // Rebuig de salts GPS puntuals: acceleració física màxima plausible (km/h per segon)
   static const double speedMaxAccelerationKmhPerSecond = 10.8;
 
-  // Finestra temporal mínima per considerar una velocitat màxima sostinguda (segons)
+  // Finestra temporal màxima per considerar una velocitat màxima sostinguda (segons)
   static const int maxSustainedSpeedWindowSeconds = 30;
 
-  // Finestra temporal mínima per validar un pic de velocitat per sobre del llindar (segons)
+  // Finestra adaptativa per validar pics de velocitat: mínim de temps, mínim de distància
+  // i ràtio mínima de desplaçament net (línia recta / recorregut) per evitar rebots GPS.
   static const int maxPeakSpeedWindowSeconds = 6;
+  static const double maxSpeedMinWindowDistanceMeters = 50.0;
+  static const double maxSpeedMinNetDisplacementRatio = 0.6;
 
   // Optimització de memòria MapLibre: consolidació del track base cada N metres
   static const double mapTrackConsolidationDistanceMeters = 150.0;

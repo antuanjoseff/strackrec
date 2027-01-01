@@ -53,6 +53,7 @@ class _MapBaseLayerState extends ConsumerState<MapBaseLayer> {
   // solapin i disparin dos `setStyle` concurrents sobre el mateix controlador.
   bool _isLoadingStyle = false;
   bool _reloadRequestedWhileLoading = false;
+  final Map<int, Offset> _activePointers = {};
 
   @override
   void initState() {
@@ -167,10 +168,25 @@ class _MapBaseLayerState extends ConsumerState<MapBaseLayer> {
       child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (PointerDownEvent event) {
-          if (widget.isProgrammaticMove) return;
-          if (widget.smartCenterEnabled) {
+          _activePointers[event.pointer] = event.position;
+          if (_activePointers.length >= 2 && widget.smartCenterEnabled) {
             widget.onSmartCenterChanged(false);
           }
+        },
+        onPointerMove: (PointerMoveEvent event) {
+          final startPos = _activePointers[event.pointer];
+          final movedEnough =
+              startPos != null && (event.position - startPos).distance > 6.0;
+          if (widget.smartCenterEnabled &&
+              (_activePointers.length >= 2 || movedEnough)) {
+            widget.onSmartCenterChanged(false);
+          }
+        },
+        onPointerUp: (PointerUpEvent event) {
+          _activePointers.remove(event.pointer);
+        },
+        onPointerCancel: (PointerCancelEvent event) {
+          _activePointers.remove(event.pointer);
         },
         child: MapLibreMap(
           tiltGesturesEnabled: false,

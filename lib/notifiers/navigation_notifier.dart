@@ -229,11 +229,16 @@ class NavigationNotifier extends Notifier<NavigationState> {
     final int? previousMatchedSegmentIndex = _lastMatchedSegmentIndex;
 
     // --- NIVELL 1: CÀLCULS BÀSICS ---
+    // En mode offTrack fem cerca global sobre tot el track per poder reenganxar
+    // la ruta en qualsevol punt, fins i tot fora de la finestra ±80 segments.
+    final int? searchPreferredSegment = state.mode == FollowMode.offTrack
+        ? null
+        : _lastMatchedSegmentIndex;
     final closest = geometry.closestPointAndSegment(
       userPos,
       importedLatLng,
       _lastUserPositions,
-      preferredSegmentIndex: _lastMatchedSegmentIndex,
+      preferredSegmentIndex: searchPreferredSegment,
       segmentSearchWindow: TrackThresholds.mapMatchSegmentWindow,
     );
     _lastMatchedSegmentIndex = closest.segmentIndex;
@@ -646,9 +651,27 @@ class NavigationNotifier extends Notifier<NavigationState> {
   }
 
   void togglePause() {
-    state = state.copyWith(isPaused: !state.isPaused);
-    if (state.isPaused) {
-      _lastProjectedPoint = null;
+    final bool nextPaused = !state.isPaused;
+    state = state.copyWith(isPaused: nextPaused);
+
+    _lastProjectedPoint = null;
+    _lastMatchedSegmentIndex = null;
+    _lastUserPositions.clear();
+    _lastDistances.clear();
+    _lastSegmentIndices.clear();
+    _lastAlongTrackDistance = null;
+    _lastAlongTrackSegmentIndex = null;
+    _reverseBackwardAccumMeters = 0.0;
+    _offTrackStart = null;
+
+    if (!nextPaused && state.isFollowing) {
+      final current = ref.read(locationProvider);
+      if (current != null) {
+        _updateUserPositionAndEvaluate(
+          current.position,
+          userHeading: current.heading,
+        );
+      }
     }
   }
 

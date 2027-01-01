@@ -319,71 +319,181 @@ class _AlarmSettingsTabState extends ConsumerState<AlarmSettingsTab> {
       ),
     };
 
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF2F2F7),
       appBar: AppBar(
         backgroundColor: AppColors.primary,
         iconTheme: const IconThemeData(color: Colors.white),
         centerTitle: true,
+        toolbarHeight: isLandscape ? 46 : null,
         title: Text(t.alarms, style: const TextStyle(color: Colors.white)),
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildVolumeControl(context, t, settings.volume),
-              const SizedBox(height: 8),
-              Text(
-                t.alarms.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey.shade500,
-                  letterSpacing: 1.1,
-                ),
-              ),
-              Text(
-                t.alarmsReorderHint,
-                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final textScale =
-                        MediaQuery.textScalerOf(context).scale(18) / 18;
-                    final minHeight =
-                        150.0 * (textScale > 1.0 ? textScale : 1.0);
-                    final height = ((constraints.maxHeight - 24) / 3).clamp(
-                      minHeight,
-                      minHeight > 220.0 ? minHeight : 220.0,
-                    );
-                    return ReorderableGridView.builder(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                        mainAxisExtent: height,
-                      ),
-                      dragEnabled: _orderPreferences != null,
-                      onReorder: _reorderCards,
-                      itemCount: _cardOrder.length,
-                      itemBuilder: (context, index) {
-                        final id = _cardOrder[index];
-                        return KeyedSubtree(
-                          key: ValueKey(id.name),
-                          child: cards[id]!,
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
+          padding: EdgeInsets.symmetric(
+            horizontal: isLandscape ? 12 : 16,
+            vertical: isLandscape ? 8 : 8,
           ),
+          child: isLandscape
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildVerticalVolumeControl(context, t, settings.volume),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          const spacing = 10.0;
+                          final rowHeight = (constraints.maxHeight - spacing) / 2;
+                          return ReorderableGridView.builder(
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 3,
+                                  mainAxisSpacing: spacing,
+                                  crossAxisSpacing: spacing,
+                                  mainAxisExtent: rowHeight,
+                                ),
+                            dragEnabled: _orderPreferences != null,
+                            onReorder: _reorderCards,
+                            itemCount: _cardOrder.length,
+                            itemBuilder: (context, index) {
+                              final id = _cardOrder[index];
+                              return KeyedSubtree(
+                                key: ValueKey(id.name),
+                                child: cards[id]!,
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildVolumeControl(context, t, settings.volume),
+                    const SizedBox(height: 8),
+                    Text(
+                      t.alarms.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey.shade500,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
+                    Text(
+                      t.alarmsReorderHint,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final textScale =
+                              MediaQuery.textScalerOf(context).scale(18) / 18;
+                          final minHeight =
+                              150.0 * (textScale > 1.0 ? textScale : 1.0);
+                          final height = ((constraints.maxHeight - 24) / 3)
+                              .clamp(
+                                minHeight,
+                                minHeight > 220.0 ? minHeight : 220.0,
+                              );
+                          return ReorderableGridView.builder(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  mainAxisSpacing: 12,
+                                  crossAxisSpacing: 12,
+                                  mainAxisExtent: height,
+                                ),
+                            dragEnabled: _orderPreferences != null,
+                            onReorder: _reorderCards,
+                            itemCount: _cardOrder.length,
+                            itemBuilder: (context, index) {
+                              final id = _cardOrder[index];
+                              return KeyedSubtree(
+                                key: ValueKey(id.name),
+                                child: cards[id]!,
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildVerticalVolumeControl(
+    BuildContext context,
+    AppLocalizations t,
+    double volume,
+  ) {
+    return Container(
+      width: 56,
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(15),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Text(
+            '${(volume * 100).round()}%',
+            style: TextStyle(
+              color: Colors.grey.shade700,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          Expanded(
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 4,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+                tickMarkShape: SliderTickMarkShape.noTickMark,
+                activeTrackColor: AppColors.primary,
+                inactiveTrackColor: AppColors.primary.withAlpha(30),
+                thumbColor: AppColors.primary,
+              ),
+              child: Semantics(
+                label: t.alarmsVolume,
+                child: RotatedBox(
+                  quarterTurns: 3,
+                  child: Slider(
+                    value: volume,
+                    divisions: 100,
+                    onChanged: (value) => ref
+                        .read(alarmSettingsProvider.notifier)
+                        .setVolume(value),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const Icon(Icons.volume_up, color: AppColors.primary, size: 22),
+        ],
       ),
     );
   }

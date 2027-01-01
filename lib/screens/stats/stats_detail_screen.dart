@@ -33,104 +33,183 @@ class StatDetailScreen extends StatelessWidget {
     final hasReal = realTrack != null && realTrack!.coordinates.isNotEmpty;
     final hasImported =
         importedTrack != null && importedTrack!.coordinates.isNotEmpty;
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
+
+    final chartCard = Container(
+      height: isLandscape ? null : 250,
+      decoration: BoxDecoration(
+        color: Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: _buildChart(),
+      ),
+    );
+
+    final backButton = SizedBox(
+      width: double.infinity,
+      height: isLandscape ? 46 : 55,
+      child: ElevatedButton.icon(
+        onPressed: () => Navigator.pop(context),
+        icon: const Icon(Icons.arrow_back_rounded),
+        label: Text(
+          t.statDetailBackButton,
+          style: const TextStyle(
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.8,
+          ),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+    );
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(title: Text(label), centerTitle: true, elevation: 0),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // --- TÍTOL PER SOBRE DEL GRÀFIC ---
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4, bottom: 8),
-                    child: Text(
-                      t.statDetailChartProfile(label.toUpperCase()), // l10n
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.grey.shade600,
-                        letterSpacing: 0.5,
+      appBar: AppBar(
+        title: Text(label),
+        centerTitle: true,
+        toolbarHeight: isLandscape ? 46 : null,
+        elevation: 0,
+      ),
+      body: isLandscape
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 6,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(left: 4, bottom: 6),
+                            child: Text(
+                              t.statDetailChartProfile(label.toUpperCase()),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.grey.shade600,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                          Expanded(child: chartCard),
+                        ],
                       ),
                     ),
-                  ),
-
-                  // --- CARD DEL GRÀFIC ---
-                  Container(
-                    height: 250,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade50,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.grey.shade200),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: _buildChart(),
-                    ),
-                  ),
-
-                  const SizedBox(height: 40),
-
-                  // --- TARGETES DE DADES ---
-                  if (hasReal)
-                    _buildDataCard(
-                      title: t.statDetailRecordingData,
-                      value: valueReal,
-                      color: AppColors.redAlert,
-                      subtitle: t.statDetailRealTrackSubtitle,
-                    ),
-
-                  if (hasImported && valueImported != null) ...[
-                    const SizedBox(height: 20),
-                    _buildDataCard(
-                      title: t.statDetailReferenceData,
-                      value: valueImported!,
-                      color: AppColors.trackGreen,
-                      subtitle: t.statDetailImportedTrackSubtitle,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      flex: 4,
+                      child: Column(
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              child: Column(
+                                children: [
+                                  if (hasReal)
+                                    _buildDataCard(
+                                      title: t.statDetailRecordingData,
+                                      value: valueReal,
+                                      color: AppColors.redAlert,
+                                      subtitle: t.statDetailRealTrackSubtitle,
+                                    ),
+                                  if (hasImported && valueImported != null) ...[
+                                    const SizedBox(height: 12),
+                                    _buildDataCard(
+                                      title: t.statDetailReferenceData,
+                                      value: valueImported!,
+                                      color: AppColors.trackGreen,
+                                      subtitle:
+                                          t.statDetailImportedTrackSubtitle,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          backButton,
+                        ],
+                      ),
                     ),
                   ],
-                ],
+                ),
               ),
-            ),
-          ),
+            )
+          : Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // --- TÍTOL PER SOBRE DEL GRÀFIC ---
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4, bottom: 8),
+                          child: Text(
+                            t.statDetailChartProfile(
+                              label.toUpperCase(),
+                            ), // l10n
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.grey.shade600,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
 
-          // --- BOTÓ FIX INFERIOR ---
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-              child: SizedBox(
-                width: double.infinity,
-                height: 55,
-                child: ElevatedButton.icon(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back_rounded),
-                  label: Text(
-                    t.statDetailBackButton,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                        // --- CARD DEL GRÀFIC ---
+                        chartCard,
+
+                        const SizedBox(height: 40),
+
+                        // --- TARGETES DE DADES ---
+                        if (hasReal)
+                          _buildDataCard(
+                            title: t.statDetailRecordingData,
+                            value: valueReal,
+                            color: AppColors.redAlert,
+                            subtitle: t.statDetailRealTrackSubtitle,
+                          ),
+
+                        if (hasImported && valueImported != null) ...[
+                          const SizedBox(height: 20),
+                          _buildDataCard(
+                            title: t.statDetailReferenceData,
+                            value: valueImported!,
+                            color: AppColors.trackGreen,
+                            subtitle: t.statDetailImportedTrackSubtitle,
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ),
-              ),
+
+                // --- BOTÓ FIX INFERIOR ---
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+                    child: backButton,
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
     );
   }
 

@@ -27,12 +27,16 @@ class GpsSettingsTab extends ConsumerWidget {
 
     // Definim l'estat d'activació global de la secció d'autonconfiguració
     final bool canEdit = !isFollowing && !isAlarmActive;
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7),
       appBar: AppBar(
         backgroundColor: AppColors.primary,
         iconTheme: const IconThemeData(color: Colors.white),
+        centerTitle: isLandscape ? true : null,
+        toolbarHeight: isLandscape ? 46 : null,
         title: Text(
           t.gpsTab,
           style: const TextStyle(
@@ -41,11 +45,229 @@ class GpsSettingsTab extends ConsumerWidget {
             fontWeight: FontWeight.w600,
           ),
         ),
+        actions: [
+          if (isLandscape && kDebugMode)
+            Tooltip(
+              message: t.gpsDiagnosticMode,
+              child: Switch.adaptive(
+                value: ref.watch(gpsDebugProvider),
+                onChanged: (value) async {
+                  await ref.read(gpsDebugProvider.notifier).setEnabled(value);
+                  await AltitudeLoggerService().setDebugEnabled(value);
+                  await ref.read(gpsSettingsProvider.notifier).apply();
+                },
+              ),
+            ),
+        ],
         elevation: 0,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: isLandscape
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 8,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    // Banner blau informatiu compacte
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.info_outline_rounded,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              t.gpsAutoConfigInfo,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // Secció 1: Mètode de registre
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(left: 2, bottom: 4),
+                          child: Text(
+                            t.gpsRecordingMethod,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withAlpha(12),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildLandscapeGpsRow(
+                                context: context,
+                                isActive: canEdit && gps.useTime,
+                                title: t.gpsRecordByTime,
+                                valueText: "${gps.seconds} s",
+                                value: gps.seconds.toDouble(),
+                                min: 2,
+                                max: 60,
+                                step: 1,
+                                onChanged: (val) {
+                                  ref
+                                      .read(gpsSettingsProvider.notifier)
+                                      .setSeconds(val.toInt());
+                                  ref
+                                      .read(gpsSettingsProvider.notifier)
+                                      .setUseTime(true);
+                                },
+                                onChangeEnd: (val) => ref
+                                    .read(gpsSettingsProvider.notifier)
+                                    .apply(),
+                                onToggle: canEdit
+                                    ? () {
+                                        ref
+                                            .read(gpsSettingsProvider.notifier)
+                                            .setUseTime(true);
+                                        ref
+                                            .read(gpsSettingsProvider.notifier)
+                                            .apply();
+                                      }
+                                    : null,
+                              ),
+                              const Divider(
+                                height: 1,
+                                color: Color(0xFFE5E5EA),
+                              ),
+                              _buildLandscapeGpsRow(
+                                context: context,
+                                isActive: canEdit && !gps.useTime,
+                                title: t.gpsRecordByDistance,
+                                valueText: "${gps.meters.toInt()} m",
+                                value: gps.meters.toDouble(),
+                                min: 5,
+                                max: 100,
+                                step: 1,
+                                onChanged: (val) {
+                                  ref
+                                      .read(gpsSettingsProvider.notifier)
+                                      .setMeters(val);
+                                  ref
+                                      .read(gpsSettingsProvider.notifier)
+                                      .setUseTime(false);
+                                },
+                                onChangeEnd: (val) => ref
+                                    .read(gpsSettingsProvider.notifier)
+                                    .apply(),
+                                onToggle: canEdit
+                                    ? () {
+                                        ref
+                                            .read(gpsSettingsProvider.notifier)
+                                            .setUseTime(false);
+                                        ref
+                                            .read(gpsSettingsProvider.notifier)
+                                            .apply();
+                                      }
+                                    : null,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    // Secció 2: Qualitat del senyal
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(left: 2, bottom: 4),
+                          child: Text(
+                            t.gpsSignalQuality,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withAlpha(12),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: _buildLandscapeGpsRow(
+                            context: context,
+                            isActive: canEdit,
+                            title: t.gpsMaxAccuracy,
+                            valueText: "${gps.accuracy.toInt()} m",
+                            value: gps.accuracy,
+                            min: 5,
+                            max: 100,
+                            step: 5,
+                            hideSwitch: true,
+                            showTicks: true,
+                            onChanged: (val) {
+                              ref
+                                  .read(gpsSettingsProvider.notifier)
+                                  .setAccuracy(val);
+                            },
+                            onChangeEnd: (val) =>
+                                ref.read(gpsSettingsProvider.notifier).apply(),
+                            onToggle: null,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
           // Banner d'informació corporativa
           _buildInfoBanner(t.gpsAutoConfigInfo),
           const SizedBox(height: 16),
@@ -137,11 +359,11 @@ class GpsSettingsTab extends ConsumerWidget {
 
           // Mode diagnòstic per a desenvolupadors (Debug Mode)
           if (kDebugMode)
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
+            Material(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.black12),
+                side: const BorderSide(color: Colors.black12),
               ),
               child: SwitchListTile.adaptive(
                 title: Text(
@@ -158,6 +380,199 @@ class GpsSettingsTab extends ConsumerWidget {
               ),
             ),
           const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLandscapeGpsRow({
+    required BuildContext context,
+    required bool isActive,
+    required String title,
+    required String valueText,
+    required double value,
+    required double min,
+    required double max,
+    required double step,
+    required ValueChanged<double> onChanged,
+    required ValueChanged<double> onChangeEnd,
+    required VoidCallback? onToggle,
+    bool hideSwitch = false,
+    bool showTicks = false,
+  }) {
+    final activeColor = isActive ? AppColors.primary : Colors.grey.shade400;
+    final divisions = ((max - min) / step).round();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 175,
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: isActive ? Colors.black87 : Colors.grey.shade500,
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.remove_circle_outline, size: 24),
+            color: activeColor,
+            visualDensity: VisualDensity.compact,
+            onPressed: isActive && value > min
+                ? () {
+                    HapticFeedback.lightImpact();
+                    final newVal = (value - step).clamp(min, max);
+                    onChanged(newVal);
+                    onChangeEnd(newVal);
+                  }
+                : null,
+          ),
+          Expanded(
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: activeColor,
+                inactiveTrackColor: isActive
+                    ? AppColors.primary.withAlpha(35)
+                    : Colors.grey.shade200,
+                thumbColor: activeColor,
+                trackHeight: 4,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+                tickMarkShape: showTicks
+                    ? const RoundSliderTickMarkShape(tickMarkRadius: 1.5)
+                    : SliderTickMarkShape.noTickMark,
+              ),
+              child: Slider(
+                value: value.clamp(min, max),
+                min: min,
+                max: max,
+                divisions: divisions,
+                onChanged: isActive ? onChanged : null,
+                onChangeEnd: isActive ? onChangeEnd : null,
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.add_circle_outline, size: 24),
+            color: activeColor,
+            visualDensity: VisualDensity.compact,
+            onPressed: isActive && value < max
+                ? () {
+                    HapticFeedback.lightImpact();
+                    final newVal = (value + step).clamp(min, max);
+                    onChanged(newVal);
+                    onChangeEnd(newVal);
+                  }
+                : null,
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: 58,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: BoxDecoration(
+              color: isActive ? AppColors.primary : Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              valueText,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          if (hideSwitch)
+            const SizedBox(width: 58)
+          else
+            GestureDetector(
+              onTap: onToggle != null
+                  ? () {
+                      HapticFeedback.lightImpact();
+                      onToggle();
+                    }
+                  : null,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 58,
+                height: 28,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: isActive
+                      ? AppColors.primary.withAlpha(40)
+                      : Colors.grey.shade200,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: isActive ? AppColors.primary : Colors.grey.shade300,
+                    width: 1,
+                  ),
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned(
+                      left: 6,
+                      child: Text(
+                        "ON",
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: isActive
+                              ? AppColors.primary
+                              : Colors.transparent,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 6,
+                      child: Text(
+                        "OFF",
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: !isActive
+                              ? Colors.grey.shade600
+                              : Colors.transparent,
+                        ),
+                      ),
+                    ),
+                    AnimatedAlign(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeInOut,
+                      alignment: isActive
+                          ? Alignment.centerRight
+                          : Alignment.centerLeft,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: isActive
+                              ? AppColors.primary
+                              : Colors.grey.shade500,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(20),
+                              blurRadius: 2,
+                              offset: const Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );

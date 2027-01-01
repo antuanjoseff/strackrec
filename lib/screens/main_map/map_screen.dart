@@ -31,6 +31,7 @@ import 'package:strack_rec/notifiers/track_settings_notifier.dart';
 import 'package:strack_rec/notifiers/waypoints_imported_notifier.dart';
 import 'package:strack_rec/notifiers/waypoints_recorded_notifier.dart';
 import 'package:strack_rec/providers/barometer_provider.dart';
+import 'package:strack_rec/screens/fita_waypoint_selection_screen.dart';
 
 // Widgets independents
 import 'package:strack_rec/screens/main_map/widgets/map_app_bar.dart';
@@ -58,6 +59,7 @@ import 'package:strack_rec/services/permissions_service.dart';
 import 'package:strack_rec/services/recording_handler.dart';
 import 'package:strack_rec/theme/app_dimensions.dart';
 import 'package:strack_rec/ui/app_messages.dart';
+import 'package:strack_rec/utils/geo_utils.dart';
 import 'package:strack_rec/utils/color_extensions.dart';
 import 'package:strack_rec/utils/map_animator.dart';
 import 'package:strack_rec/utils/map_layers.dart';
@@ -641,15 +643,59 @@ class _MapScreenState extends ConsumerState<MapScreen>
     String layerId,
     Annotation? annotation,
   ) async {
-    final features = await mapController?.queryRenderedFeatures(point, [
+    final sel = ref.read(elevationSelectionProvider);
+    final bool scissorsActive =
+        sel.mapToolState == MapSelectionToolState.selectingStart ||
+        sel.mapToolState == MapSelectionToolState.selectingEnd ||
+        sel.mapToolState == MapSelectionToolState.selected;
+
+    final queryLayers = <String>[
+      if (!scissorsActive) 'fita_alarm_main_layer',
       'waypoints_recorded_layer',
       'waypoints_imported_layer',
-    ], null);
+    ];
+    final features = await mapController?.queryRenderedFeatures(
+      point,
+      queryLayers,
+      null,
+    );
 
     if (features == null || features.isEmpty) return;
 
     final dynamic feature = features.first;
-    final String? wpId = feature['properties']?['waypoint_id'];
+    final dynamic props = feature['properties'];
+
+    final dynamic rawFitaIndex = props is Map ? props['fita_index'] : null;
+    if (rawFitaIndex is num && !scissorsActive) {
+      final fitaIndex = rawFitaIndex.toInt();
+      final alarmSettings = ref.read(alarmSettingsProvider);
+      final waypoints = alarmSettings.configuredFitaWaypoints;
+      if (fitaIndex < 0 || fitaIndex >= waypoints.length) return;
+      final fita = waypoints[fitaIndex];
+      final currentPos = ref.read(locationProvider)?.position;
+      final double? distanceMeters = currentPos == null
+          ? null
+          : distanceBetween(
+              currentPos.latitude,
+              currentPos.longitude,
+              fita.latitude,
+              fita.longitude,
+            );
+      if (mounted) {
+        AppMessages.showFitaWaypointDetails(
+          context,
+          ref,
+          index: fitaIndex,
+          waypoint: fita,
+          enabled: alarmSettings.fitaEnabled,
+          distanceMeters: distanceMeters,
+          onEdit: () => _editFitaWaypoint(fitaIndex),
+        );
+      }
+      return;
+    }
+
+    final String? wpId = props is Map ? props['waypoint_id'] : null;
     if (wpId == null) return;
 
     final recorded = ref.read(waypointsProvider);
@@ -668,6 +714,27 @@ class _MapScreenState extends ConsumerState<MapScreen>
     if (mounted) {
       AppMessages.showWaypointDetails(context, ref, waypoint, elapsed);
     }
+  }
+
+  Future<void> _editFitaWaypoint(int index) async {
+    final alarmSettings = ref.read(alarmSettingsProvider);
+    final waypoints = alarmSettings.configuredFitaWaypoints;
+    if (index < 0 || index >= waypoints.length) return;
+    final selected = waypoints[index];
+    final result = await Navigator.of(context).push<List<FitaWaypoint>>(
+      MaterialPageRoute(
+        builder: (_) => FitaWaypointSelectionScreen(
+          isOfflineMode: ref.read(offlineMapsProvider).enabled,
+          selectedPoint: LatLng(selected.latitude, selected.longitude),
+          initialMeters: selected.meters,
+          initialWaypoints: waypoints,
+          initialSelectedIndex: index,
+          popOnEditComplete: true,
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    ref.read(alarmSettingsProvider.notifier).setFitaWaypoints(result);
   }
 
   Future<bool> _snapCenterToNearestTrackPointIfNeeded() async {
@@ -1341,375 +1408,18 @@ class _MapScreenState extends ConsumerState<MapScreen>
         }
         SystemNavigator.pop();
       },
-      child: Scaffold(
-        extendBody: true,
-        appBar: _fullScreen
-            ? null
-            : MapAppBar(
-                pressure: pressure,
-                isRunning: isRunning,
-                isPaused: isPaused,
-                onShareLog: _shareDebugLog,
-              ),
-        body: Column(
-          children: [
-            Expanded(
-              child: Stack(
-                children: [
-                  // 🗺️ CAPA 1: MAPA
-                  MapBaseLayer(
-                    initialCameraTarget: _initialCameraTarget!,
-                    initialZoom: _initialZoom,
-                    smartCenterEnabled: smartCenterEnabled,
-                    isProgrammaticMove: isProgrammaticMove,
-                    isFullScreen: _fullScreen,
-                    onSmartCenterChanged: (val) =>
-                        setState(() => smartCenterEnabled = val),
-                    onFullScreenChanged: (val) =>
-                        setState(() => _fullScreen = val),
-                    onCameraMove: (CameraPosition position) {
-                      // 1. Amaguem el botó flotant central síncronament a l'instant de bellugar
-                      ref
-                          .read(elevationSelectionProvider.notifier)
-                          .hideSelectionButton();
+      child: Builder(
+        builder: (context) {
+          final screenSize = MediaQuery.sizeOf(context);
+          final viewPadding = MediaQuery.paddingOf(context);
+          final bool isLandscape = screenSize.width > screenSize.height;
+          final double landscapeRailWidth = !_fullScreen
+              ? (72.0 + viewPadding.left)
+              : viewPadding.left;
 
-                      // 3. Actualitzem els proveïdors de posició del mapa
-                      ref
-                          .read(mapBearingProvider.notifier)
-                          .update(position.bearing);
-                      ref.read(mapZoomProvider.notifier).update(position.zoom);
-                      ref
-                          .read(mapCenterLatProvider.notifier)
-                          .update(position.target.latitude);
-                      ref
-                          .read(mapCenterLonProvider.notifier)
-                          .update(position.target.longitude);
-
-                      // 4. Control de rendiment per no saturar la CPU (Throttle)
-                      final ara = DateTime.now();
-                      if (ara.difference(_lastMapUpdateTime).inMilliseconds >
-                          _mapThrottleMs) {
-                        _lastMapUpdateTime = ara;
-
-                        final sel = ref.read(elevationSelectionProvider);
-
-                        // 🚀 L'IMANT GEOMÈTRIC EN UNA SOLA LÍNIA REUSABLE PROTEGIT:
-                        // Només s'executa si l'eina busca inici/final I si la font és el moviment real del mapa
-                        if ((sel.mapToolState ==
-                                    MapSelectionToolState.selectingStart ||
-                                sel.mapToolState ==
-                                    MapSelectionToolState.selectingEnd) &&
-                            sel.source == SelectionSource.map) {
-                          ElevationMagnetHelper.recalcularIActualitzar(
-                            ref: ref,
-                            mapController: mapController!,
-                          );
-                        }
-                      }
-                    },
-
-                    onCameraIdle: () {
-                      _mapStopTimer?.cancel();
-                      _mapStopTimer = Timer(
-                        const Duration(milliseconds: 180),
-                        () async {
-                          if (!mounted) return;
-
-                          final bool recentered =
-                              await _snapCenterToNearestTrackPointIfNeeded();
-                          if (!mounted || recentered) return;
-
-                          if (mounted) {
-                            ref
-                                .read(elevationSelectionProvider.notifier)
-                                .showSelectionButton();
-                          }
-                        },
-                      );
-                    },
-                    onMapCreated: (controller) {
-                      mapController = controller;
-                      mapAnimator = MapAnimator(controller);
-                      controller.onFeatureTapped.add(_onFeatureTapped);
-                    },
-                    onStyleLoading: _onStyleLoading,
-                    onStyleLoaded: () {
-                      final generation = _styleLoadGeneration;
-                      if (_styleSetupQueuedGeneration == generation) return;
-                      _styleSetupQueuedGeneration = generation;
-
-                      // Serialitzem els setups i descartem callbacks repetits
-                      // o obsolets abans que tornin a donar d'alta les fonts.
-                      _styleSetupQueue = _styleSetupQueue
-                          .then((_) async {
-                            if (!mounted ||
-                                generation != _styleLoadGeneration) {
-                              return;
-                            }
-                            await _onStyleLoadedSetup(generation);
-                          })
-                          .catchError((Object e) {
-                            debugPrint("⚠️ Error en el setup de l'estil: $e");
-                          });
-                    },
-                  ),
-
-                  // 🎯 CAPA 2: RETICLE CENTRAL AUTOMÀTIC I BOTÓ DE SELECCIÓ (SENSE PARPELLEIGS)
-                  Consumer(
-                    builder: (context, ref, _) {
-                      final sel = ref.watch(elevationSelectionProvider);
-
-                      // 🚀 CONDICIÓ BLINDADA: La retícula es mostra SIEMPRE que l'eina estigui activa i en mode reticle.
-                      // Ignorem totalment si 'showCenterButton' és true o false mentre es mou el mapa!
-                      final bool showReticleVisual =
-                          sel.selectionMode == MapSelectionMode.reticle &&
-                          (sel.mapToolState ==
-                                  MapSelectionToolState.selectingStart ||
-                              sel.mapToolState ==
-                                  MapSelectionToolState.selectingEnd ||
-                              sel.mapToolState ==
-                                  MapSelectionToolState.selected);
-
-                      if (!showReticleVisual) return const SizedBox.shrink();
-
-                      // Mantenim exactament la teva lògica de colors original de STrack Rec
-                      final bool isStartOrSelected =
-                          sel.mapToolState ==
-                              MapSelectionToolState.selectingStart ||
-                          sel.mapToolState == MapSelectionToolState.selected;
-
-                      final Color actionColor = isStartOrSelected
-                          ? AppColors.mapSelectionStartPointColor
-                          : AppColors.mapSelectionEndPointColor;
-
-                      return Positioned.fill(
-                        child: Stack(
-                          children: [
-                            // 1. EL VISOR CENTRAL PERSONALITZAT (S'immunitza contra el moviment del mapa)
-                            const Positioned.fill(
-                              child: IgnorePointer(
-                                ignoring: true,
-                                child: MapFullScreenReticle(
-                                  color: AppColors.mapSelectionReticleColor,
-                                ),
-                              ),
-                            ),
-
-                            // 2. EL BOTÓ FLOTANT DE CONFIRMACIÓ (Aquest sí que respon a showCenterButton)
-                            if (sel.showCenterButton == true)
-                              Align(
-                                alignment: Alignment.center,
-                                child: Transform.translate(
-                                  offset: const Offset(0, -60),
-                                  child: Material(
-                                    elevation: 6,
-                                    shadowColor: Colors.black38,
-                                    borderRadius: BorderRadius.circular(20),
-                                    color: actionColor,
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(20),
-                                      onTap: () {
-                                        // Mantenim exactament el teu codi d'onTap original intacte de STrack Rec...
-                                        final centerLat = ref.read(
-                                          mapCenterLatProvider,
-                                        );
-                                        final centerLon = ref.read(
-                                          mapCenterLonProvider,
-                                        );
-                                        final imported = ref.read(
-                                          importedTrackProvider,
-                                        );
-                                        final real = ref.read(
-                                          trackRecordingProvider,
-                                        );
-
-                                        final coords =
-                                            (real.recordingState ==
-                                                RecordingState.recording)
-                                            ? real.coordinates
-                                            : imported?.coordinates ?? [];
-
-                                        if (coords.isEmpty) return;
-
-                                        int nearestIndex = 0;
-                                        double minDist = double.infinity;
-                                        for (
-                                          int i = 0;
-                                          i < coords.length;
-                                          i++
-                                        ) {
-                                          final dLat = coords[i][1] - centerLat;
-                                          final dLon = coords[i][0] - centerLon;
-                                          final dist =
-                                              dLat * dLat + dLon * dLon;
-                                          if (dist < minDist) {
-                                            minDist = dist;
-                                            nearestIndex = i;
-                                          }
-                                        }
-
-                                        final notifier = ref.read(
-                                          elevationSelectionProvider.notifier,
-                                        );
-
-                                        if (sel.mapToolState ==
-                                            MapSelectionToolState.selected) {
-                                          notifier.iniciarNouTramDesDeSelected(
-                                            nearestIndex,
-                                          );
-                                        } else if (sel.mapToolState ==
-                                            MapSelectionToolState
-                                                .selectingStart) {
-                                          notifier.fixStartFromMap(
-                                            nearestIndex,
-                                          );
-                                        } else if (sel.mapToolState ==
-                                            MapSelectionToolState
-                                                .selectingEnd) {
-                                          notifier.fixEndFromMap(nearestIndex);
-                                        }
-
-                                        notifier.hideSelectionButton();
-                                      },
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 8,
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              isStartOrSelected
-                                                  ? Icons.play_arrow
-                                                  : Icons.flag,
-                                              color: Colors.white,
-                                              size: 16,
-                                            ),
-                                            const SizedBox(width: 6),
-                                            Text(
-                                              isStartOrSelected
-                                                  ? AppLocalizations.of(
-                                                          context,
-                                                        )!
-                                                        .fixStart // 🟢 "Fixar inici"
-                                                  : AppLocalizations.of(
-                                                      context,
-                                                    )!.fixEnd, // 🔴 "Fixar fi"
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 13,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-
-                  const MapStatsOverlay(),
-
-                  // 🎛️ HUD SUPERIOR (es manté igual)
-                  if (!_fullScreen)
-                    MapTopControls(
-                      mapController: mapController,
-                      smartCenterEnabled: smartCenterEnabled,
-                      onCenterOnUser: _centerOnUser,
-                      onAddWaypoint: () => _onAddWaypoint(context, ref),
-                    ),
-
-                  // CAPA 4: EL MODUL DE GRAFICS I ESTADÍSTIQUES FIXES
-                  MapElevationHud(
-                    isChartCollapsed: _isChartCollapsed,
-                    onCollapseChanged: (collapsed) {
-                      setState(() => _isChartCollapsed = collapsed);
-                    },
-                  ),
-
-                  MapScissorsButtons(
-                    isChartCollapsed: _isChartCollapsed,
-                    mapController: mapController,
-                    onCollapseChanged: (collapsed) {
-                      setState(() => _isChartCollapsed = collapsed);
-                    },
-                  ),
-
-                  // RECORDING SUB MENU
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOut,
-                    left: 0,
-                    right: 0,
-                    bottom: _showRecordingSubMenu ? 20 : -200,
-                    child: Center(
-                      child: RecordingSubMenu(
-                        state: ref.watch(trackRecordingProvider).recordingState,
-                        onAction: (action) {
-                          _cancelSubmenuAutoHideTimer();
-                          setState(() => _showRecordingSubMenu = false);
-                          _openRecordingControl(context, ref, action);
-                        },
-                        onClose: () {
-                          _cancelSubmenuAutoHideTimer();
-                          setState(() => _showRecordingSubMenu = false);
-                        },
-                      ),
-                    ),
-                  ),
-
-                  // NAVIGATION SUB MENU
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOut,
-                    left: 0,
-                    right: 0,
-                    bottom: _showNavigationSubMenu ? 20 : -200,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppDimensions.subMenuHorizontalPadding,
-                      ),
-                      child: NavigationSubMenu(
-                        navState: ref.watch(navigationProvider),
-                        hasTrack:
-                            ref
-                                .watch(importedTrackProvider)
-                                ?.coordinates
-                                .isNotEmpty ??
-                            false,
-                        onAction: (bool val) {
-                          _cancelSubmenuAutoHideTimer();
-                          setState(() => _showNavigationSubMenu = false);
-                          _handleSendaNavigationAction(
-                            val
-                                ? (ref.read(navigationProvider).isFollowing
-                                      ? "toggle_pause"
-                                      : "follow")
-                                : (ref.read(navigationProvider).isFollowing
-                                      ? "stop_follow"
-                                      : "clear_imported"),
-                          );
-                        },
-                        onClose: () {
-                          _cancelSubmenuAutoHideTimer();
-                          setState(() => _showNavigationSubMenu = false);
-                        },
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // 🎛️ BARRA INFERIOR (sense panell d’elevacions)
-            if (!_fullScreen)
+          Widget buildNavControls({required bool vertical}) =>
               MapBottomControls(
+                vertical: vertical,
                 isChartCollapsed: _isChartCollapsed,
                 systemBottomPadding: systemBottomPadding,
                 onAddWaypoint: () => _onAddWaypoint(context, ref),
@@ -1731,8 +1441,6 @@ class _MapScreenState extends ConsumerState<MapScreen>
                         .userOpenedChart();
                   }
                 },
-
-                // 🔥 NOU
                 onToggleRecordingSubmenu: () {
                   setState(() {
                     _showRecordingSubMenu = !_showRecordingSubMenu;
@@ -1740,8 +1448,6 @@ class _MapScreenState extends ConsumerState<MapScreen>
                   });
                   _restartSubmenuAutoHideTimerIfNeeded();
                 },
-
-                // 🔥 NOU
                 onToggleNavigationSubmenu: () {
                   final hasTrack =
                       ref.read(importedTrackProvider)?.coordinates.isNotEmpty ??
@@ -1759,9 +1465,459 @@ class _MapScreenState extends ConsumerState<MapScreen>
                   });
                   _restartSubmenuAutoHideTimerIfNeeded();
                 },
-              ),
-          ],
-        ),
+              );
+
+          return Scaffold(
+            extendBody: true,
+            appBar: (_fullScreen || isLandscape)
+                ? null
+                : MapAppBar(
+                    pressure: pressure,
+                    isRunning: isRunning,
+                    isPaused: isPaused,
+                    onShareLog: _shareDebugLog,
+                  ),
+            body: Column(
+              children: [
+                Expanded(
+                  child: Stack(
+                    children: [
+                      // 🗺️ CAPA 1: MAPA
+                      MapBaseLayer(
+                        initialCameraTarget: _initialCameraTarget!,
+                        initialZoom: _initialZoom,
+                        smartCenterEnabled: smartCenterEnabled,
+                        isProgrammaticMove: isProgrammaticMove,
+                        isFullScreen: _fullScreen,
+                        onSmartCenterChanged: (val) => setState(() {
+                          smartCenterEnabled = val;
+                          if (!val) isProgrammaticMove = false;
+                        }),
+                        onFullScreenChanged: (val) =>
+                            setState(() => _fullScreen = val),
+                        onCameraMove: (CameraPosition position) {
+                          // 1. Amaguem el botó flotant central síncronament a l'instant de bellugar
+                          ref
+                              .read(elevationSelectionProvider.notifier)
+                              .hideSelectionButton();
+
+                          // 3. Actualitzem els proveïdors de posició del mapa
+                          ref
+                              .read(mapBearingProvider.notifier)
+                              .update(position.bearing);
+                          ref
+                              .read(mapZoomProvider.notifier)
+                              .update(position.zoom);
+                          ref
+                              .read(mapCenterLatProvider.notifier)
+                              .update(position.target.latitude);
+                          ref
+                              .read(mapCenterLonProvider.notifier)
+                              .update(position.target.longitude);
+
+                          // 4. Control de rendiment per no saturar la CPU (Throttle)
+                          final ara = DateTime.now();
+                          if (ara
+                                  .difference(_lastMapUpdateTime)
+                                  .inMilliseconds >
+                              _mapThrottleMs) {
+                            _lastMapUpdateTime = ara;
+
+                            final sel = ref.read(elevationSelectionProvider);
+
+                            // 🚀 L'IMANT GEOMÈTRIC EN UNA SOLA LÍNIA REUSABLE PROTEGIT:
+                            // Només s'executa si l'eina busca inici/final I si la font és el moviment real del mapa
+                            if ((sel.mapToolState ==
+                                        MapSelectionToolState.selectingStart ||
+                                    sel.mapToolState ==
+                                        MapSelectionToolState.selectingEnd) &&
+                                sel.source == SelectionSource.map) {
+                              ElevationMagnetHelper.recalcularIActualitzar(
+                                ref: ref,
+                                mapController: mapController!,
+                              );
+                            }
+                          }
+                        },
+
+                        onCameraIdle: () {
+                          _mapStopTimer?.cancel();
+                          _mapStopTimer = Timer(
+                            const Duration(milliseconds: 180),
+                            () async {
+                              if (!mounted) return;
+
+                              final bool recentered =
+                                  await _snapCenterToNearestTrackPointIfNeeded();
+                              if (!mounted || recentered) return;
+
+                              if (mounted) {
+                                ref
+                                    .read(elevationSelectionProvider.notifier)
+                                    .showSelectionButton();
+                              }
+                            },
+                          );
+                        },
+                        onMapCreated: (controller) {
+                          mapController = controller;
+                          mapAnimator = MapAnimator(controller);
+                          controller.onFeatureTapped.add(_onFeatureTapped);
+                        },
+                        onStyleLoading: _onStyleLoading,
+                        onStyleLoaded: () {
+                          final generation = _styleLoadGeneration;
+                          if (_styleSetupQueuedGeneration == generation) return;
+                          _styleSetupQueuedGeneration = generation;
+
+                          // Serialitzem els setups i descartem callbacks repetits
+                          // o obsolets abans que tornin a donar d'alta les fonts.
+                          _styleSetupQueue = _styleSetupQueue
+                              .then((_) async {
+                                if (!mounted ||
+                                    generation != _styleLoadGeneration) {
+                                  return;
+                                }
+                                await _onStyleLoadedSetup(generation);
+                              })
+                              .catchError((Object e) {
+                                debugPrint(
+                                  "⚠️ Error en el setup de l'estil: $e",
+                                );
+                              });
+                        },
+                      ),
+
+                      // 🎯 CAPA 2: RETICLE CENTRAL AUTOMÀTIC I BOTÓ DE SELECCIÓ (SENSE PARPELLEIGS)
+                      Consumer(
+                        builder: (context, ref, _) {
+                          final sel = ref.watch(elevationSelectionProvider);
+
+                          // 🚀 CONDICIÓ BLINDADA: La retícula es mostra SIEMPRE que l'eina estigui activa i en mode reticle.
+                          // Ignorem totalment si 'showCenterButton' és true o false mentre es mou el mapa!
+                          final bool showReticleVisual =
+                              sel.selectionMode == MapSelectionMode.reticle &&
+                              (sel.mapToolState ==
+                                      MapSelectionToolState.selectingStart ||
+                                  sel.mapToolState ==
+                                      MapSelectionToolState.selectingEnd ||
+                                  sel.mapToolState ==
+                                      MapSelectionToolState.selected);
+
+                          if (!showReticleVisual)
+                            return const SizedBox.shrink();
+
+                          // Mantenim exactament la teva lògica de colors original de STrack Rec
+                          final bool isStartOrSelected =
+                              sel.mapToolState ==
+                                  MapSelectionToolState.selectingStart ||
+                              sel.mapToolState ==
+                                  MapSelectionToolState.selected;
+
+                          final Color actionColor = isStartOrSelected
+                              ? AppColors.mapSelectionStartPointColor
+                              : AppColors.mapSelectionEndPointColor;
+
+                          return Positioned.fill(
+                            child: Stack(
+                              children: [
+                                // 1. EL VISOR CENTRAL PERSONALITZAT (S'immunitza contra el moviment del mapa)
+                                const Positioned.fill(
+                                  child: IgnorePointer(
+                                    ignoring: true,
+                                    child: MapFullScreenReticle(
+                                      color: AppColors.mapSelectionReticleColor,
+                                    ),
+                                  ),
+                                ),
+
+                                // 2. EL BOTÓ FLOTANT DE CONFIRMACIÓ (Aquest sí que respon a showCenterButton)
+                                if (sel.showCenterButton == true)
+                                  Align(
+                                    alignment: Alignment.center,
+                                    child: Transform.translate(
+                                      offset: const Offset(0, -60),
+                                      child: Material(
+                                        elevation: 6,
+                                        shadowColor: Colors.black38,
+                                        borderRadius: BorderRadius.circular(20),
+                                        color: actionColor,
+                                        child: InkWell(
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                          onTap: () {
+                                            // Mantenim exactament el teu codi d'onTap original intacte de STrack Rec...
+                                            final centerLat = ref.read(
+                                              mapCenterLatProvider,
+                                            );
+                                            final centerLon = ref.read(
+                                              mapCenterLonProvider,
+                                            );
+                                            final imported = ref.read(
+                                              importedTrackProvider,
+                                            );
+                                            final real = ref.read(
+                                              trackRecordingProvider,
+                                            );
+
+                                            final coords =
+                                                (real.recordingState ==
+                                                    RecordingState.recording)
+                                                ? real.coordinates
+                                                : imported?.coordinates ?? [];
+
+                                            if (coords.isEmpty) return;
+
+                                            int nearestIndex = 0;
+                                            double minDist = double.infinity;
+                                            for (
+                                              int i = 0;
+                                              i < coords.length;
+                                              i++
+                                            ) {
+                                              final dLat =
+                                                  coords[i][1] - centerLat;
+                                              final dLon =
+                                                  coords[i][0] - centerLon;
+                                              final dist =
+                                                  dLat * dLat + dLon * dLon;
+                                              if (dist < minDist) {
+                                                minDist = dist;
+                                                nearestIndex = i;
+                                              }
+                                            }
+
+                                            final notifier = ref.read(
+                                              elevationSelectionProvider
+                                                  .notifier,
+                                            );
+
+                                            if (sel.mapToolState ==
+                                                MapSelectionToolState
+                                                    .selected) {
+                                              notifier
+                                                  .iniciarNouTramDesDeSelected(
+                                                    nearestIndex,
+                                                  );
+                                            } else if (sel.mapToolState ==
+                                                MapSelectionToolState
+                                                    .selectingStart) {
+                                              notifier.fixStartFromMap(
+                                                nearestIndex,
+                                              );
+                                            } else if (sel.mapToolState ==
+                                                MapSelectionToolState
+                                                    .selectingEnd) {
+                                              notifier.fixEndFromMap(
+                                                nearestIndex,
+                                              );
+                                            }
+
+                                            notifier.hideSelectionButton();
+                                          },
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 8,
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  isStartOrSelected
+                                                      ? Icons.play_arrow
+                                                      : Icons.flag,
+                                                  color: Colors.white,
+                                                  size: 16,
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Text(
+                                                  isStartOrSelected
+                                                      ? AppLocalizations.of(
+                                                              context,
+                                                            )!
+                                                            .fixStart // 🟢 "Fixar inici"
+                                                      : AppLocalizations.of(
+                                                          context,
+                                                        )!.fixEnd, // 🔴 "Fixar fi"
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 13,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+
+                      MapStatsOverlay(
+                        topOffset: isLandscape ? viewPadding.top + 8 : null,
+                        leftOffset: isLandscape
+                            ? landscapeRailWidth + 10
+                            : null,
+                        compact: isLandscape,
+                      ),
+
+                      // 🎛️ TARGETES FLOTANTS SUPERIORS + BOTONS EN FILA (només horitzontal)
+                      if (isLandscape && !_fullScreen)
+                        MapLandscapeTopOverlays(
+                          leftInset: landscapeRailWidth,
+                          topInset: viewPadding.top,
+                          rightInset: viewPadding.right,
+                          onShareLog: _shareDebugLog,
+                          topRightActions:
+                              MapTopControls.buildLandscapeActionButtons(
+                                context: context,
+                                ref: ref,
+                                mapController: mapController,
+                                smartCenterEnabled: smartCenterEnabled,
+                                onCenterOnUser: _centerOnUser,
+                                onAddWaypoint: () =>
+                                    _onAddWaypoint(context, ref),
+                                onCollapseChanged: (collapsed) {
+                                  setState(() => _isChartCollapsed = collapsed);
+                                },
+                              ),
+                        ),
+
+                      // 🎛️ HUD SUPERIOR / BRÚIXOLA I ESCALA
+                      if (!_fullScreen)
+                        MapTopControls(
+                          mapController: mapController,
+                          smartCenterEnabled: smartCenterEnabled,
+                          onCenterOnUser: _centerOnUser,
+                          onAddWaypoint: () => _onAddWaypoint(context, ref),
+                          isLandscape: isLandscape,
+                          topOffset: isLandscape ? viewPadding.top + 54 : 10,
+                          rightOffset: isLandscape
+                              ? viewPadding.right + 10
+                              : 12,
+                          bottomOffset: isLandscape
+                              ? viewPadding.bottom + 8
+                              : 8,
+                          onCollapseChanged: (collapsed) {
+                            setState(() => _isChartCollapsed = collapsed);
+                          },
+                        ),
+
+                      // CAPA 4: EL MODUL DE GRAFICS I ESTADÍSTIQUES FIXES (arriba fins a la dreta del tot!)
+                      MapElevationHud(
+                        isChartCollapsed: _isChartCollapsed,
+                        isLandscape: isLandscape,
+                        leftInset: landscapeRailWidth,
+                        rightInset: viewPadding.right,
+                        bottomInset: viewPadding.bottom,
+                        onCollapseChanged: (collapsed) {
+                          setState(() => _isChartCollapsed = collapsed);
+                        },
+                      ),
+
+                      if (!isLandscape)
+                        MapScissorsButtons(
+                          isChartCollapsed: _isChartCollapsed,
+                          mapController: mapController,
+                          onCollapseChanged: (collapsed) {
+                            setState(() => _isChartCollapsed = collapsed);
+                          },
+                        ),
+
+                      // NAVIGATION RAIL ESQUERRA (només horitzontal)
+                      if (isLandscape && !_fullScreen)
+                        Positioned(
+                          top: 0,
+                          bottom: 0,
+                          left: 0,
+                          child: buildNavControls(vertical: true),
+                        ),
+
+                      // RECORDING SUB MENU
+                      AnimatedPositioned(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOut,
+                        left: isLandscape ? landscapeRailWidth + 10 : 0,
+                        right: isLandscape ? viewPadding.right + 64 : 0,
+                        bottom: _showRecordingSubMenu
+                            ? (isLandscape ? viewPadding.bottom + 52 : 20)
+                            : -200,
+                        child: Center(
+                          child: RecordingSubMenu(
+                            state: ref
+                                .watch(trackRecordingProvider)
+                                .recordingState,
+                            onAction: (action) {
+                              _cancelSubmenuAutoHideTimer();
+                              setState(() => _showRecordingSubMenu = false);
+                              _openRecordingControl(context, ref, action);
+                            },
+                            onClose: () {
+                              _cancelSubmenuAutoHideTimer();
+                              setState(() => _showRecordingSubMenu = false);
+                            },
+                          ),
+                        ),
+                      ),
+
+                      // NAVIGATION SUB MENU
+                      AnimatedPositioned(
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOut,
+                        left: isLandscape ? landscapeRailWidth + 10 : 0,
+                        right: isLandscape ? viewPadding.right + 64 : 0,
+                        bottom: _showNavigationSubMenu
+                            ? (isLandscape ? viewPadding.bottom + 52 : 20)
+                            : -200,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppDimensions.subMenuHorizontalPadding,
+                          ),
+                          child: NavigationSubMenu(
+                            navState: ref.watch(navigationProvider),
+                            hasTrack:
+                                ref
+                                    .watch(importedTrackProvider)
+                                    ?.coordinates
+                                    .isNotEmpty ??
+                                false,
+                            onAction: (bool val) {
+                              _cancelSubmenuAutoHideTimer();
+                              setState(() => _showNavigationSubMenu = false);
+                              _handleSendaNavigationAction(
+                                val
+                                    ? (ref.read(navigationProvider).isFollowing
+                                          ? "toggle_pause"
+                                          : "follow")
+                                    : (ref.read(navigationProvider).isFollowing
+                                          ? "stop_follow"
+                                          : "clear_imported"),
+                              );
+                            },
+                            onClose: () {
+                              _cancelSubmenuAutoHideTimer();
+                              setState(() => _showNavigationSubMenu = false);
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // 🎛️ BARRA INFERIOR (només vertical)
+                if (!_fullScreen && !isLandscape)
+                  buildNavControls(vertical: false),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

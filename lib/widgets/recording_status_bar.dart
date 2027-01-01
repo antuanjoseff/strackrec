@@ -46,6 +46,7 @@ class TrackDurationTimer extends StatelessWidget {
             fontSize: fontSize, // 🚀 Mida de font dinàmica
             color: color,
             letterSpacing: 0.5,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],
@@ -74,6 +75,7 @@ class LocationAltitude extends ConsumerWidget {
             color: color, // 🚀 Aplicat
             fontSize: 16,
             fontWeight: FontWeight.bold,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],

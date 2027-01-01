@@ -299,3 +299,236 @@ Color _gpsAccuracyColor(GpsAccuracyLevel level) {
       return const Color(0xFFFF1744);
   }
 }
+
+/// 3 targetes flotants independents a la part superior en orientació horitzontal
+/// (els espais entre targetes no bloquegen els gestos del mapa).
+class MapLandscapeTopOverlays extends ConsumerWidget {
+  final double leftInset;
+  final double topInset;
+  final double rightInset;
+  final VoidCallback onShareLog;
+  final List<Widget> topRightActions;
+
+  const MapLandscapeTopOverlays({
+    super.key,
+    required this.leftInset,
+    required this.topInset,
+    required this.rightInset,
+    required this.onShareLog,
+    this.topRightActions = const [],
+  });
+
+  static const double cardHeight = 38.0;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context)!;
+    final alarms = ref.watch(alarmSettingsProvider);
+    final gpsDebugEnabled = ref.watch(gpsDebugProvider);
+    final permissions = ref.watch(permissionsProvider);
+    final isGpsDisabled =
+        !permissions.hasPermission || !permissions.serviceEnabled;
+    final gpsAccuracy = ref.watch(gpsAccuracyProvider);
+    final gpsAccuracyLevel = ref.watch(gpsAccuracyLevelProvider);
+    final recordingState = ref.watch(
+      trackRecordingProvider.select((track) => track.recordingState),
+    );
+    final recordingDuration = ref.watch(timerProvider);
+    final isRecording =
+        recordingState == RecordingState.recording ||
+        recordingState == RecordingState.paused;
+    final recordingColor = recordingState == RecordingState.recording
+        ? Colors.red.shade700
+        : Colors.amber.shade700;
+    final anyAlarmActive =
+        alarms.distanceEnabled ||
+        alarms.accEnabled ||
+        alarms.accDownEnabled ||
+        alarms.cotaEnabled ||
+        alarms.timeEnabled;
+
+    return Stack(
+      children: [
+        // 1. top-center: cronòmetre en directe (només mentre grava)
+        if (isRecording)
+          Positioned(
+            top: topInset + 8,
+            left: leftInset + 10,
+            right: rightInset + 10,
+            child: IgnorePointer(
+              child: Center(
+                child: Material(
+                  color: Colors.white,
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(19),
+                  child: Container(
+                    height: cardHeight,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          recordingState == RecordingState.recording
+                              ? Icons.fiber_manual_record
+                              : Icons.pause_rounded,
+                          color: recordingColor,
+                          size: 15,
+                        ),
+                        const SizedBox(width: 5),
+                        TrackDurationTimer(
+                          state: recordingState,
+                          duration: recordingDuration,
+                          color: recordingColor,
+                          fontSize: 15,
+                          showIcon: false,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+        // 2. top-end: botons d'acció en horitzontal + càpsula adaptativa de precisió GPS
+        Positioned(
+          top: topInset + 8,
+          right: rightInset + 10,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final action in topRightActions) ...[
+                action,
+                const SizedBox(width: 6),
+              ],
+              if (gpsDebugEnabled) ...[
+                Material(
+                  color: AppColors.primary,
+                  elevation: 4,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: onShareLog,
+                    child: const SizedBox(
+                      width: cardHeight,
+                      height: cardHeight,
+                      child: Icon(
+                        Icons.description_outlined,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              if (anyAlarmActive) ...[
+                Material(
+                  color: AppColors.primary,
+                  elevation: 4,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AlarmSettingsTab(),
+                        ),
+                      );
+                    },
+                    child: const SizedBox(
+                      width: cardHeight,
+                      height: cardHeight,
+                      child: Icon(
+                        Icons.notifications_active_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              if (isGpsDisabled)
+                Material(
+                  color: Colors.white,
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(19),
+                  child: Container(
+                    height: cardHeight,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.location_off_rounded,
+                          color: AppColors.redAlert,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          t.gpsDisabledTitle.toUpperCase(),
+                          style: const TextStyle(
+                            color: AppColors.redAlert,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                Material(
+                  color: AppColors.primary,
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(19),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(19),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SatelliteDetailScreen(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      height: cardHeight,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.satellite_alt_rounded,
+                            color: _gpsAccuracyColor(gpsAccuracyLevel),
+                            size: 18,
+                          ),
+                          if (gpsAccuracy != 999.0) ...[
+                            const SizedBox(width: 5),
+                            Text(
+                              '${gpsAccuracy.round()} m',
+                              style: TextStyle(
+                                color: _gpsAccuracyColor(gpsAccuracyLevel),
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

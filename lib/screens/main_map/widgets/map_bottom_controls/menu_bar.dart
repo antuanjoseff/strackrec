@@ -19,6 +19,7 @@ class MenuBar extends ConsumerWidget {
   final VoidCallback onRecordingTap;
   final VoidCallback onNavigationTap;
   final VoidCallback onToggleChart;
+  final bool vertical;
 
   const MenuBar({
     super.key,
@@ -29,6 +30,7 @@ class MenuBar extends ConsumerWidget {
     required this.onRecordingTap,
     required this.onNavigationTap,
     required this.onToggleChart,
+    this.vertical = false,
   });
 
   @override
@@ -240,6 +242,60 @@ class MenuBar extends ConsumerWidget {
         ).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
       },
     );
+
+    if (vertical) {
+      return Container(
+        color: AppColors.primary,
+        child: SafeArea(
+          right: false,
+          child: Container(
+            width: 72,
+            padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 6.0),
+            decoration: const BoxDecoration(
+              border: Border(
+                right: BorderSide(color: Colors.white12, width: 0.5),
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Image.asset(
+                        'assets/icon/strack_rec_mini_icon.png',
+                        width: 22,
+                        height: 22,
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'STRec',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(color: Colors.white24, height: 1),
+                Expanded(child: recordingWidget),
+                const Divider(color: Colors.white12, height: 1),
+                Expanded(child: navigationWidget),
+                const Divider(color: Colors.white12, height: 1),
+                Expanded(child: profileWidget),
+                const Divider(color: Colors.white12, height: 1),
+                Expanded(child: settingsWidget),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     // --- DISEÑO ESTRUCTURAL FINAL DE LA BARRA INFERIOR ---
     return Container(

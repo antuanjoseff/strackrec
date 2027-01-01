@@ -1068,4 +1068,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get alarmsFitaResetKeep => 'CONSERVER';
+
+  @override
+  String get alarmsFitaEdit => 'Modifier';
 }

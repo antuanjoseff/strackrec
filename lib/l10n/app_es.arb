@@ -4,51 +4,39 @@
   "stopRecording": "Detener grabación",
   "gpsDisabled": "El GPS está desactivado",
   "locationPermissionRequired": "Se requieren permisos de ubicación",
-
   "exitWarning": "Pulsa atrás otra vez para salir",
   "exitWhileRecording": "Para salir, primero debes finalizar la grabación",
   "exitWhileFollowing": "Para salir, primero debes finalizar el seguimiento",
   "exitWhileRecordingAndFollowing": "Para salir, primero debes finalizar la grabación y el seguimiento",
   "longPressToFinish": "Mantén pulsado para finalizar la grabación",
-
   "gpsDisabledTitle": "GPS",
   "gpsDisabledMessage": "GPS",
-
   "cancel": "CANCELAR",
   "close": "CERRAR",
   "ok": "ACEPTAR",
   "settings": "Configuración",
-
   "recoverTrackTitle": "Ruta pendiente",
   "recoverTrackMessage": "Se ha detectado una grabación que no se cerró correctamente. ¿Quieres continuarla o empezar una nueva?",
   "discard": "DESCARTAR",
   "recover": "RECUPERAR",
-
   "exportTitle": "Exportar GPX",
   "exportMessage": "¿Quieres exportar el track ahora?",
   "export": "EXPORTAR",
-
   "importGpxTitle": "Importar GPX",
   "importGpxMessage": "Ya tienes una ruta activa o datos cargados. ¿Quieres sustituirlos por el archivo GPX?",
   "import": "IMPORTAR",
-
   "viewModeTitle": "Modo visualización",
   "viewModeMessage": "¿Quieres entrar en modo visualización? No se añadirán puntos nuevos y la grabación quedará desactivada.",
   "no": "NO",
   "activate": "ACTIVAR",
-
   "permissionNeededTitle": "Permiso necesario",
   "continueLabel": "CONTINUAR",
-
   "locationPermissionTitle": "Permiso de ubicación",
   "locationPermissionMessage": "La aplicación no tiene permisos para acceder a la ubicación. ¿Quieres abrir la configuración para concederlos?",
-
   "offTrack": "Te estás alejando de la ruta",
   "backOnTrack": "Estás sobre el track",
-
   "elevationFixing": "Corrigiendo altitudes",
   "error": "Error",
-
   "gpsRecordByTime": "Grabación por tiempo",
   "gpsRecordByDistance": "Grabación por distancia",
   "gpsMaxAccuracy": "Precisión máxima",
@@ -56,7 +44,6 @@
   "gpsSignalQuality": "Calidad de la señal",
   "gpsDiagnosticMode": "Modo de diagnóstico GPS",
   "gpsDiagnosticDescription": "Registra telemetría detallada. Puede aumentar el consumo de batería.",
-
   "gpxIncludeExtraData": "Incluir datos extra en el archivo GPX",
   "gpxAccuracyPerPoint": "Precisión por punto",
   "gpxSpeed": "Velocidad",
@@ -69,13 +56,11 @@
   "gpxTrackSaved": "Track guardado",
   "switchOn": "ON",
   "switchOff": "OFF",
-
   "trackColor": "Color del track",
   "changeTrackColor": "CAMBIAR COLOR DEL TRAZO",
   "trackWidth": "Grosor del trazo",
   "trackPreview": "Previsualización del trazo:",
   "pickColor": "Elige un color",
-
   "trackStatsTitle": "Datos de la ruta",
   "statTime": "Tiempo total",
   "statDistance": "Distancia total",
@@ -84,7 +69,6 @@
   "statMinElevation": "Cota mínima",
   "statAscent": "Desnivel acumulado +",
   "statDescent": "Desnivel acumulado -",
-
   "mapStatDistance": "DIST.",
   "mapStatRemaining": "REST.",
   "mapStatTime": "TIEMPO",
@@ -108,17 +92,14 @@
   "mapStatGps": "GPS",
   "mapStatGpsAccuracy": "PRECISIÓN GPS",
   "statRemaining": "Restante",
-
   "elevationProfile": "Perfil de elevación",
   "noData": "Sin datos",
   "recordingTrack": "Track",
   "importedTrack": "Ruta",
-
   "resume": "REANUDAR",
   "stopFollowing": "DETENER",
   "follow": "SEGUIR RUTA",
   "pause": "PAUSA",
-
   "apply": "APLICAR",
   "pendingChangesTitle": "Cambios pendientes",
   "pendingChangesMessage": "Has realizado cambios que no has aplicado. ¿Quieres aplicarlos antes de volver al mapa?",
@@ -127,37 +108,29 @@
   "gpxTab": "GPX",
   "trackTab": "Track",
   "applyUpper": "APLICAR",
-
   "endOfTrack": "Has llegado al final del track",
-
   "reverseTrackTitle": "Dirección inversa",
   "reverseTrackMessage": "Parece que estás siguiendo el track en dirección inversa. ¿Quieres invertirlo para mejorar la navegación?",
   "reverseTrackConfirm": "Si, invertir",
   "ignoreTrackReverse": "No, continuar",
-
   "gpxFilenameTitle": "Nombre del archivo GPX",
   "gpxFilenameLabel": "Nombre del archivo",
   "gpxFilenameHint": "Introduce el nombre del archivo",
-
   "recording": "Grabando..",
   "paused": "PAUSADO",
   "following": "SIGUIENDO",
   "followPaused": "RUTA EN PAUSA",
-
   "track": "Track",
   "followShort": "Follow",
   "followingTitle": "FOLLOWING",
   "recordingTitle": "RECORDING",
   "pauseShort": "Pause",
   "stopShort": "Stop",
-
   "stopFollowingTitle": "Detener seguimiento",
   "stopFollowingMessage": "¿Quieres detener el seguimiento? Se quitará la ruta del mapa.",
   "stopFollowingConfirm": "DETENER RUTA",
-
   "waypointNameTitle": "Nombre del waypoint",
   "waypointNameHint": "Introduce un nombre",
-
   "finishRecordingTitle": "Finalizar grabación",
   "finishRecordingMessage": "¿Qué quieres hacer con la grabación actual?",
   "finishRecordingConfirm": "FINALIZAR",
@@ -166,29 +139,23 @@
   "deleteTrackTitle": "Eliminar ruta",
   "deleteTrackMessage": "¿Estás seguro de que quieres eliminar esta ruta? Esta acción no se puede deshacer.",
   "deleteTrackConfirm": "ELIMINAR",
-
   "waypointDetailsTitle": "Detalles del waypoint",
   "waypointName": "Nombre",
   "waypointAltitude": "Altitud",
   "waypointTrackPoint": "Punto de la ruta",
   "waypointDistance": "Distancia acumulada",
   "waypointTime": "Tiempo transcurrido",
-
   "gpsOptimizationTitle": "Optimización GPS",
   "gpsOptimizationMessage": "Para un seguimiento preciso, activaremos el modo de alta fidelidad. Esto puede aumentar el consumo de batería.",
   "confirm": "CONFIRMAR",
-
   "notificationPermissionTitle": "Notificaciones de seguimiento",
   "understood": "ENTENDIDO",
-
   "permissionNeededMessage": "Esta aplicación requiere que selecciones la opción 'Permitir siempre' para poder recopilar los datos de ubicación durante la ejecución de la app. Esto permite registrar y hacer el seguimiento de tus rutas en tiempo real, incluso cuando la tienes minimizada o trabaja en segundo plano.",
   "notificationPermissionMessage": "Esta aplicación ejecuta un servicio en primer plano para garantizar un seguimiento GPS continuo mientras registras tu ruta. Se mostrará una notificación persistente para informarte de que la aplicación está recopilando datos de ubicación de forma activa, evitando que el sistema interrumpa tu viaje.",
-
   "gpxErrorInvalidExtension": "El archivo seleccionado no es un GPX",
   "gpxErrorRead": "No se ha podido leer el archivo GPX",
   "gpxErrorInvalidXml": "El archivo no parece ser un XML GPX válido",
   "gpxErrorNoGpxTag": "El archivo no contiene datos GPX",
-
   "alarms": "Alarmas",
   "alarmsDistanceTitle": "Distancia",
   "alarmsDistanceLabel": "Metros recorridos",
@@ -204,15 +171,15 @@
   "alarmsOrderError": "No se ha podido cargar o guardar el orden de las alarmas",
   "@alarmsCotaValue": {
     "placeholders": {
-      "meters": { "type": "int" }
+      "meters": {
+        "type": "int"
+      }
     }
   },
   "gpsAutoConfigInfo": "Cuando sigues un track o activas la alarma por distancia, el GPS se autoconfigura para mejorar la precisión.",
-
   "gpsLockedMessage": "Configuración bloqueada: Seguimiento o Alarma activa",
   "reasonAlarm": "Alarma activa",
   "reasonTrack": "Seguimiento en curso",
-
   "barometerTitle": "Barómetro",
   "fusedAltitude": "Altitud corregida",
   "manualCalibration": "Calibración manual",
@@ -224,7 +191,6 @@
   "autoCalibrationInterval": "Intervalo de calibración automático",
   "howOften": "¿Cada cuánto tiempo?",
   "barometerExplanation": "El barómetro se recalibrará automáticamente cada vez que pase este tiempo, siempre que la cobertura GPS sea buena.",
-
   "statDetailRecordingData": "Datos de la grabación",
   "statDetailRealTrackSubtitle": "Track en tiempo real",
   "statDetailReferenceData": "Datos de referencia",
@@ -232,19 +198,17 @@
   "statDetailBackButton": "VOLVER A ESTADÍSTICAS",
   "statDetailChartTitle": "PERFIL DE {label}",
   "statDetailChartProfile": "PERFIL DE {label}",
-
   "@statDetailChartProfile": {
     "placeholders": {
-      "label": { "type": "String" }
+      "label": {
+        "type": "String"
+      }
     }
   },
-
   "waypointsRecorded": "Waypoints track",
   "waypointsImported": "Waypoints ruta",
-
   "noRecordedTrack": "No hay ningún track disponible",
   "usingImportedTrack": "Mostrando ruta importada",
-
   "statTimeTotal": "Tiempo total",
   "statTimeMoving": "Tiempo en movimiento",
   "statTimeStopped": "Tiempo detenido",
@@ -253,19 +217,15 @@
   "maxSpeedThreshold": "Umbral de velocidad",
   "maxSpeedThresholdDescription": "Hasta este límite, la velocidad máxima debe mantenerse 30 segundos. Por encima, se utiliza la velocidad suavizada.",
   "statDistanceSinceWaypoint": "Distancia desde el último waypoint",
-
   "statSpeedCurrent": "Velocidad actual",
   "statSpeedAverage": "Velocidad media",
   "statSpeedTotal": "Velocidad media total",
-
   "statElevation": "Altitud",
   "statElevationCurrent": "Altitud actual",
-
   "statGps": "GPS",
   "statHeading": "Rumbo",
   "statSatellites": "Satélites",
   "statAccuracy": "Precisión",
-
   "satelliteSkyplotTitle": "Carta celeste",
   "satelliteFlagsMode": "Banderas",
   "satelliteGeometryMode": "Geometrías",
@@ -281,35 +241,28 @@
   "satelliteConstellationGlonass": "GLONASS",
   "satelliteConstellationGalileo": "GALILEO",
   "satelliteConstellationBeidou": "BEIDOU",
-
   "deleteWaypoint": "Eliminar hito",
   "deleteWaypointTitle": "¿Eliminar hito?",
   "deleteWaypointMessage": "¿Estás seguro de que quieres borrar este punto de interés definitivamente?",
   "deleteConfirm": "ELIMINAR",
   "waypointDeletedSuccess": "Hito borrado correctamente",
-
   "statSpeedMax": "Velocidad Máxima",
   "statPaceAverage": "Ritmo Medio",
   "statPace": "Ritmo",
-
   "statBarometerPressure": "Presión atmosférica",
-
   "statRangeSelectedTitle": "Rango seleccionado",
   "statRangeDistance": "Distancia",
   "statRangeAscent": "Desnivel +",
   "statRangeDescent": "Desnivel -",
   "statRangeTime": "Tiempo del tramo",
-
   "statPositionDecimal": "Posición GD",
   "statPositionDMS": "Posición DMS",
-
   "demManagerTitle": "Gestor de Celdas DEM",
   "demManagerDesc": "Strack Rec descarga automáticamente la altitud si hay cobertura. Acércate al mapa para guardar manualmente hasta 8 zonas de 0.2° para usar offline.",
   "demCellDownloaded": "Celda descargada en local",
   "demCellAvailable": "Celda disponible para descargar",
   "demDeleteConfirm": "¿Quieres eliminar esta celda del disco?",
   "demLimitReached": "Techo alcanzado. Elimina una celda antigua para bajar una nueva.",
-
   "offlineTab": "Offline",
   "offlineTapRegion": "Toca dentro del rectángulo para descargar el mapa de Cataluña para uso offline.",
   "offlineTapRegionInfo": "Toca para descargar «{name}» ({size}) para uso offline.",
@@ -344,7 +297,9 @@
   "offlineRequestFailedDetails": "No se ha podido enviar la solicitud.\n\n{error}",
   "@offlineRequestFailedDetails": {
     "placeholders": {
-      "error": {"type": "String"}
+      "error": {
+        "type": "String"
+      }
     }
   },
   "offlineAvailableRegionHint": "Disponible: toca para descargar",
@@ -354,7 +309,9 @@
   "offlineRequestConfirm": "¿Quieres iniciar la generación de un mapa offline para {regionName}?",
   "@offlineRequestConfirm": {
     "placeholders": {
-      "regionName": {"type": "String"}
+      "regionName": {
+        "type": "String"
+      }
     }
   },
   "offlineContinue": "Continuar",
@@ -365,18 +322,18 @@
   "offlineRequestTitle": "Solicitud: {regionName}",
   "@offlineRequestTitle": {
     "placeholders": {
-      "regionName": {"type": "String"}
+      "regionName": {
+        "type": "String"
+      }
     }
   },
   "offlineRequestSent": "Solicitud enviada",
-
   "record": "Grabar",
   "recordPaused": "Pausado",
   "recordStart": "Iniciar grabación",
   "recordPause": "Pausar",
   "recordResume": "Reanudar",
   "recordStop": "Finalizar",
-
   "navigationLoadTrack": "Cargar track",
   "navigationFollow": "Seguir",
   "navigationFollowing": "Siguiendo...",
@@ -384,35 +341,26 @@
   "navigationStart": "Iniciar",
   "navigationCancel": "Eliminar",
   "navigationStop": "Finalizar",
-
   "menuProfile": "Perfil",
   "menuSettings": "Ajustes",
-
   "submenuImportGpx": "Importar GPX",
-
   "submenuCancel": "Cancelar",
   "submenuStop": "Finalizar",
-
   "submenuPause": "Pausar",
   "submenuResume": "Reanudar",
-
   "submenuFollowingPause": "Pausar",
   "submenuFollowingResume": "Reanudar",
   "submenuFollowingStop": "Finalizar",
-
   "gpsDisabledAppBar": "SIN GPS",
   "recoverTrackDialogBody": "Se han detectado datos de una ruta anterior no guardada. ¿Quieres recuperarla o prefieres empezar una nueva desde cero?",
   "waypointNoGps": "Esperando señal GPS...",
   "waypointDefaultPrefix": "P",
   "gpsSearching": "Buscando...",
-
   "fixStart": "Punto de inicio",
   "fixEnd": "Punto final",
-
   "deleteCurrentTrackTitle": "¿Eliminar datos?",
   "deleteCurrentTrackMessage": "¿Quieres eliminar la información actual del track?",
   "deleteCurrentTrackKeep": "MANTENER",
-
   "alarmsFitaTitle": "Hito",
   "alarmsFitaLabel": "Metros del punto",
   "alarmsFitaSelectMap": "Selecciona en el mapa",
@@ -431,8 +379,9 @@
   "selectFitaMapAddPoint": "Añadir",
   "selectFitaMapDeletePoint": "Eliminar punto seleccionado",
   "selectFitaMapDeleteAll": "Borrar todo",
-"selectFitaMapDeleteAllConfirm": "¿Quieres eliminar todos los hitos?",
+  "selectFitaMapDeleteAllConfirm": "¿Quieres eliminar todos los hitos?",
   "alarmsFitaResetConfirm": "¿Quieres reiniciar todos los hitos? Los ya alcanzados volverán a estar pendientes.",
   "alarmsFitaResetYes": "REINICIAR",
-  "alarmsFitaResetKeep": "MANTENER"
+  "alarmsFitaResetKeep": "MANTENER",
+  "alarmsFitaEdit": "Editar"
 }

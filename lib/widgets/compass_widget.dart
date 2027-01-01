@@ -170,6 +170,7 @@ class CompassScalePanel extends ConsumerWidget {
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(height: 3),

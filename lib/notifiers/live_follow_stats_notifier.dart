@@ -19,12 +19,10 @@
 //    per poder-les mostrar quan la gravació s'aturi.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:strack_rec/models/track.dart';
 import 'package:strack_rec/models/user_position.dart';
 import 'package:strack_rec/notifiers/location_notifier.dart';
 import 'package:strack_rec/notifiers/navigation_notifier.dart';
 import 'package:strack_rec/notifiers/track_settings_notifier.dart';
-import 'package:strack_rec/notifiers/helpers/thresholds.dart';
 import 'package:strack_rec/utils/calculations.dart';
 import 'package:strack_rec/utils/geo_utils.dart';
 import 'package:strack_rec/utils/max_speed.dart';
@@ -82,7 +80,7 @@ class LiveFollowStats {
 }
 
 class LiveFollowStatsNotifier extends Notifier<LiveFollowStats> {
-  final List<double> _recentValidSpeeds = [];
+  final SpeedSmoother _speedSmoother = SpeedSmoother();
   MaxSpeedAccumulator _maxSpeed = MaxSpeedAccumulator();
   final IncrementalElevationGain _elevationGain = IncrementalElevationGain();
   bool _wasFollowing = false;
@@ -100,7 +98,6 @@ class LiveFollowStatsNotifier extends Notifier<LiveFollowStats> {
   int _movingSpeedCount = 0;
   double _maxElevation = -9999.0;
   double _minElevation = 9999.0;
-  double? _lastValidSegmentSpeed;
 
   @override
   LiveFollowStats build() {
@@ -149,7 +146,7 @@ class LiveFollowStatsNotifier extends Notifier<LiveFollowStats> {
       }
     }
 
-    final currentSpeedKmh = _smoothedSpeedFor(point, previousPoint);
+    final currentSpeedKmh = _speedSmoother.add(point);
     _updateStoppedDuration(point);
     final gain = _elevationGain.add(point.altitude);
 
@@ -170,7 +167,7 @@ class LiveFollowStatsNotifier extends Notifier<LiveFollowStats> {
       _movingSpeedSum += currentSpeedKmh;
       _movingSpeedCount += 1;
     }
-    _maxSpeed.add(point.timestamp, currentSpeedKmh);
+    _maxSpeed.add(point.timestamp, currentSpeedKmh, position: point.position);
     _lastPoint = point;
 
     final duration = point.timestamp.difference(_firstTimestamp!);
@@ -207,52 +204,6 @@ class LiveFollowStatsNotifier extends Notifier<LiveFollowStats> {
     );
   }
 
-  double _smoothedSpeedFor(UserPosition point, UserPosition? previousPoint) {
-    var segmentSpeedKmh = 0.0;
-    if (previousPoint != null) {
-      final accuracyLimit = _pointCount < Track.smoothedSpeedWindow
-          ? Track.smoothedSpeedMinAccuracy
-          : TrackThresholds.speedEstablishedMinAccuracyMeters;
-      if (previousPoint.accuracy < accuracyLimit &&
-          point.accuracy < accuracyLimit) {
-        final elapsedSeconds =
-            point.timestamp.difference(previousPoint.timestamp).inMilliseconds /
-            1000.0;
-        final meters = distanceBetween(
-          previousPoint.position.latitude,
-          previousPoint.position.longitude,
-          point.position.latitude,
-          point.position.longitude,
-        );
-        if (elapsedSeconds > 0.0 && meters.isFinite && meters > 0.0) {
-          final candidateSpeed = (meters / elapsedSeconds) * 3.6;
-          final maximumPlausibleSpeed = _lastValidSegmentSpeed == null
-              ? double.infinity
-              : _lastValidSegmentSpeed! +
-                    TrackThresholds.speedMaxAccelerationKmhPerSecond *
-                        elapsedSeconds;
-          if (candidateSpeed <= maximumPlausibleSpeed) {
-            segmentSpeedKmh = candidateSpeed;
-            _lastValidSegmentSpeed = candidateSpeed;
-          }
-        }
-      }
-    }
-
-    if (segmentSpeedKmh > 0.0 && segmentSpeedKmh.isFinite) {
-      _recentValidSpeeds.add(segmentSpeedKmh);
-      if (_recentValidSpeeds.length > Track.smoothedSpeedWindow) {
-        _recentValidSpeeds.removeAt(0);
-      }
-    }
-    if (_recentValidSpeeds.isEmpty) return 0.0;
-    final sum = _recentValidSpeeds.fold<double>(
-      0.0,
-      (sum, speed) => sum + speed,
-    );
-    return sum / _recentValidSpeeds.length;
-  }
-
   void _updateStoppedDuration(UserPosition point) {
     if (point.speed < 0.3) {
       if (!_isStopped) {
@@ -268,7 +219,7 @@ class LiveFollowStatsNotifier extends Notifier<LiveFollowStats> {
   }
 
   void _reset() {
-    _recentValidSpeeds.clear();
+    _speedSmoother.reset();
     _maxSpeed = MaxSpeedAccumulator();
     _elevationGain.reset();
     _lastComputed = LiveFollowStats.empty;
@@ -285,7 +236,6 @@ class LiveFollowStatsNotifier extends Notifier<LiveFollowStats> {
     _movingSpeedCount = 0;
     _maxElevation = -9999.0;
     _minElevation = 9999.0;
-    _lastValidSegmentSpeed = null;
   }
 }
 

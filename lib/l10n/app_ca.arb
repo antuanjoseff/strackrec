@@ -4,51 +4,39 @@
   "stopRecording": "Atura gravació",
   "gpsDisabled": "El GPS està desactivat",
   "locationPermissionRequired": "Cal acceptar permisos de localització",
-
   "exitWarning": "Prem enrere un altre cop per sortir",
   "exitWhileRecording": "Per sortir, primer cal finalitzar la gravació",
   "exitWhileFollowing": "Per sortir, primer cal finalitzar el seguiment",
   "exitWhileRecordingAndFollowing": "Per sortir, primer cal finalitzar la gravació i el seguiment",
   "longPressToFinish": "Mantén premut per finalitzar la gravació",
-
   "gpsDisabledTitle": "GPS",
   "gpsDisabledMessage": "GPS",
-
   "cancel": "CANCEL·LAR",
   "close": "TANCAR",
   "ok": "D'ACORD",
   "settings": "Configuració",
-
   "recoverTrackTitle": "Ruta pendent",
   "recoverTrackMessage": "S'ha detectat una gravació que no es va tancar correctament. Vols continuar-la o començar-ne una de nova?",
   "discard": "DESCARTAR",
   "recover": "RECUPERAR",
-
   "exportTitle": "Exportar GPX",
   "exportMessage": "Vols exportar el track ara?",
   "export": "EXPORTAR",
-
   "importGpxTitle": "Importar GPX",
   "importGpxMessage": "Ja tens una ruta activa o dades carregades. Vols substituir-les pel fitxer GPX?",
   "import": "IMPORTAR",
-
   "viewModeTitle": "Mode visualització",
   "viewModeMessage": "Vols entrar en mode visualització? No s'afegiran punts nous i la gravació quedarà desactivada.",
   "no": "NO",
   "activate": "ACTIVAR",
-
   "permissionNeededTitle": "Permís necessari",
   "continueLabel": "CONTINUA",
-
   "locationPermissionTitle": "Permís de localització",
   "locationPermissionMessage": "L’aplicació no té permisos per accedir a la ubicació. Vols obrir la configuració per donar permisos?",
-
   "offTrack": "T'estàs allunyant de la ruta",
   "backOnTrack": "Estàs sobre el track",
-
   "elevationFixing": "Corregint altituds",
   "error": "Error",
-
   "gpsRecordByTime": "Gravació per temps",
   "gpsRecordByDistance": "Gravació per distància",
   "gpsMaxAccuracy": "Accuracy màxima",
@@ -56,7 +44,6 @@
   "gpsSignalQuality": "Qualitat del senyal",
   "gpsDiagnosticMode": "Mode diagnòstic GPS",
   "gpsDiagnosticDescription": "Registra telemetria detallada. Pot augmentar el consum de bateria.",
-
   "gpxIncludeExtraData": "Incloure dades extres al fitxer GPX",
   "gpxAccuracyPerPoint": "Accuracy per punt",
   "gpxSpeed": "Velocitat",
@@ -69,13 +56,11 @@
   "gpxTrackSaved": "Track desat",
   "switchOn": "ON",
   "switchOff": "OFF",
-
   "trackColor": "Color del track",
   "changeTrackColor": "CANVIA EL COLOR DEL TRAÇ",
   "trackWidth": "Gruix del traç",
   "trackPreview": "Previsualització del traç:",
   "pickColor": "Tria un color",
-
   "trackStatsTitle": "Dades de la ruta",
   "statTime": "Temps total",
   "statDistance": "Distància total",
@@ -84,7 +69,6 @@
   "statMinElevation": "Cota mínima",
   "statAscent": "Desnivell acumulat +",
   "statDescent": "Desnivell acumulat -",
-
   "mapStatDistance": "DIST.",
   "mapStatRemaining": "REST.",
   "mapStatTime": "TEMPS",
@@ -108,17 +92,14 @@
   "mapStatGps": "GPS",
   "mapStatGpsAccuracy": "PRECISIÓ GPS",
   "statRemaining": "Restant",
-
   "elevationProfile": "Perfil d'elevació",
   "noData": "Sense dades",
   "recordingTrack": "Track",
   "importedTrack": "Ruta",
-
   "resume": "REPRÈN",
   "stopFollowing": "ATURA",
   "follow": "SEGUIR RUTA",
   "pause": "PAUSA",
-
   "apply": "APLICA",
   "pendingChangesTitle": "Canvis pendents",
   "pendingChangesMessage": "Has fet canvis que no has aplicat. Vols aplicar-los abans de tornar al mapa?",
@@ -127,37 +108,29 @@
   "gpxTab": "GPX",
   "trackTab": "Track",
   "applyUpper": "APLICA",
-
   "endOfTrack": "Has arribat al final del track",
-
   "reverseTrackTitle": "Direcció inversa",
   "reverseTrackMessage": "Sembla que estàs seguint el track en direcció inversa. Vols invertir-lo per millorar la navegació?",
   "reverseTrackConfirm": "Sí, inverteix",
   "ignoreTrackReverse": "Continuar",
-
   "gpxFilenameTitle": "Nom del fitxer GPX",
   "gpxFilenameLabel": "Nom del fitxer",
   "gpxFilenameHint": "Introdueix el nom del fitxer",
-
   "recording": "Gravant...",
   "paused": "PAUSAT",
   "following": "SEGUINT",
   "followPaused": "PAUSA RUTA",
-
   "track": "Ruta",
   "followShort": "Seguir",
   "followingTitle": "SEGUIMENT",
   "recordingTitle": "GRAVACIÓ",
   "pauseShort": "Pausa",
   "stopShort": "Atura",
-
   "stopFollowingTitle": "Aturar seguiment",
   "stopFollowingMessage": "Vols aturar el seguiment? Es traurà la ruta del mapa.",
   "stopFollowingConfirm": "ATURAR RUTA",
-
   "waypointNameTitle": "Nom del waypoint",
   "waypointNameHint": "Introdueix un nom",
-
   "finishRecordingTitle": "Finalitzar gravació",
   "finishRecordingMessage": "Què vols fer amb la gravació actual?",
   "finishRecordingConfirm": "FINALITZAR",
@@ -166,28 +139,23 @@
   "deleteTrackTitle": "Eliminar track",
   "deleteTrackMessage": "Estàs segur que vols eliminar aquesta ruta? Aquesta acció no es pot desfer.",
   "deleteTrackConfirm": "ELIMINAR",
-
   "waypointDetailsTitle": "Detalls del waypoint",
   "waypointName": "Nom",
   "waypointAltitude": "Altitud",
   "waypointTrackPoint": "Punt de la ruta",
   "waypointDistance": "Distància acumulada",
   "waypointTime": "Temps de pas",
-
   "gpsOptimizationTitle": "Optimització GPS",
   "gpsOptimizationMessage": "Per a un seguiment precís, cal activar el mode d'alta fidelitat. Això pot augmentar el consum de bateria.",
   "confirm": "CONFIRMAR",
-
   "notificationPermissionTitle": "Notificacions de seguiment",
   "understood": "ENTÈS",
   "permissionNeededMessage": "Aquesta aplicació requereix que seleccionis l'opció 'Permetre sempre' per poder recollir les dades d'ubicació durant l'execució de l'app. Això permet registrar i fer el seguiment de les teves rutes en temps real, fins i tot quan la tens minimitzada o treballa en segon pla.",
   "notificationPermissionMessage": "Aquesta aplicació executa un servei en primer pla per garantir un seguiment GPS continu mentre registres la teva ruta. Es mostrarà una notificació persistent per informar-te que l'aplicació està recopilant dades d'ubicació de manera activa, evitant que el sistema interrompi el teu viatge.",
-
   "gpxErrorInvalidExtension": "El fitxer seleccionat no és un GPX",
   "gpxErrorRead": "No s'ha pogut llegir el fitxer GPX",
   "gpxErrorInvalidXml": "El fitxer no sembla un XML GPX vàlid",
   "gpxErrorNoGpxTag": "El fitxer no conté dades GPX",
-
   "alarms": "Alarmes",
   "alarmsDistanceTitle": "Distància",
   "alarmsDistanceLabel": "Metres recorreguts",
@@ -203,15 +171,15 @@
   "alarmsOrderError": "No s'ha pogut carregar o desar l'ordre de les alarmes",
   "@alarmsCotaValue": {
     "placeholders": {
-      "meters": { "type": "int" }
+      "meters": {
+        "type": "int"
+      }
     }
   },
   "gpsAutoConfigInfo": "Quan segueixes un track o actives l’alarma per distància, el GPS s’autoconfigura per millorar la precisió.",
-
   "gpsLockedMessage": "Configuració bloquejada: Seguiment o Alarma activa",
   "reasonAlarm": "Alarma activa",
   "reasonTrack": "Seguiment en curs",
-
   "barometerTitle": "Baròmetre",
   "fusedAltitude": "Altitud corregida",
   "manualCalibration": "Calibratge manual",
@@ -223,7 +191,6 @@
   "autoCalibrationInterval": "Interval de calibratge automàtic",
   "howOften": "Cada quant temps?",
   "barometerExplanation": "El baròmetre es recalibrarà automàticament cada cop que passi aquest temps, sempre que la cobertura GPS sigui bona.",
-
   "statDetailRecordingData": "Dades de la gravació",
   "statDetailRealTrackSubtitle": "Track en temps real",
   "statDetailReferenceData": "Dades de referència",
@@ -231,19 +198,17 @@
   "statDetailBackButton": "TORNAR A ESTADÍSTIQUES",
   "statDetailChartTitle": "PERFIL DE {label}",
   "statDetailChartProfile": "PERFIL DE {label}",
-
   "@statDetailChartProfile": {
     "placeholders": {
-      "label": { "type": "String" }
+      "label": {
+        "type": "String"
+      }
     }
   },
-
   "waypointsRecorded": "Waypoints track",
   "waypointsImported": "Waypoints ruta",
-
   "noRecordedTrack": "No hi ha cap track disponible",
   "usingImportedTrack": "Mostrant ruta importada",
-
   "statTimeTotal": "Temps total",
   "statTimeMoving": "Temps en moviment",
   "statTimeStopped": "Temps aturat",
@@ -252,19 +217,15 @@
   "maxSpeedThreshold": "Llindar de velocitat",
   "maxSpeedThresholdDescription": "Fins a aquest límit, la velocitat màxima ha de mantenir-se 30 segons. Per sobre, s'utilitza la velocitat suavitzada.",
   "statDistanceSinceWaypoint": "Distància des de l'últim waypoint",
-
   "statSpeedCurrent": "Velocitat actual",
   "statSpeedAverage": "Velocitat mitjana",
   "statSpeedTotal": "Velocitat mitjana total",
-
   "statElevation": "Altitud",
   "statElevationCurrent": "Altitud actual",
-
   "statGps": "GPS",
   "statHeading": "Rumb",
   "statSatellites": "Satèl·lits",
   "statAccuracy": "Precisió",
-
   "satelliteSkyplotTitle": "Carta del cel",
   "satelliteFlagsMode": "Banderes",
   "satelliteGeometryMode": "Geometries",
@@ -280,35 +241,28 @@
   "satelliteConstellationGlonass": "GLONASS",
   "satelliteConstellationGalileo": "GALILEO",
   "satelliteConstellationBeidou": "BEIDOU",
-
   "deleteWaypoint": "Eliminar fita",
   "deleteWaypointTitle": "Eliminar fita?",
   "deleteWaypointMessage": "Estàs segur que vols esborrar aquest punt d'interès definitivament?",
   "deleteConfirm": "ELIMINAR",
   "waypointDeletedSuccess": "Fita esborrada correctament",
-
   "statSpeedMax": "Velocitat Màxima",
   "statPaceAverage": "Ritme Mitjà",
   "statPace": "Ritme",
-
   "statBarometerPressure": "Pressió atmosfèrica",
-
   "statRangeSelectedTitle": "Rang seleccionat",
   "statRangeDistance": "Distància",
   "statRangeAscent": "Desnivell +",
   "statRangeDescent": "Desnivell -",
   "statRangeTime": "Temps del tram",
-
   "statPositionDecimal": "Posició GD",
   "statPositionDMS": "Posició DMS",
-
   "demManagerTitle": "Gestor de Cèl·les DEM",
   "demManagerDesc": "Strack Rec descarrega automàticament l'altitud si hi ha cobertura. Apropa't al mapa per guardar manualment fins a 8 zones de 0.2° per utilitzar offline.",
   "demCellDownloaded": "Cèl·la descarregada en local",
   "demCellAvailable": "Cèl·la disponible per descarregar",
   "demDeleteConfirm": "Vols eliminar aquesta cèl·la del disc?",
   "demLimitReached": "Sostre assolit. Elimina una cèl·la antiga per baixar-ne una de nova.",
-
   "offlineTab": "Offline",
   "offlineTapRegion": "Toca dins del rectangle per descarregar el mapa de Catalunya per a ús offline.",
   "offlineTapRegionInfo": "Toca per descarregar «{name}» ({size}) per a ús offline.",
@@ -343,7 +297,9 @@
   "offlineRequestFailedDetails": "No s’ha pogut enviar la sol·licitud.\n\n{error}",
   "@offlineRequestFailedDetails": {
     "placeholders": {
-      "error": {"type": "String"}
+      "error": {
+        "type": "String"
+      }
     }
   },
   "offlineAvailableRegionHint": "Disponible: toca per descarregar",
@@ -353,7 +309,9 @@
   "offlineRequestConfirm": "Vols iniciar la generació d’un mapa offline per a {regionName}?",
   "@offlineRequestConfirm": {
     "placeholders": {
-      "regionName": {"type": "String"}
+      "regionName": {
+        "type": "String"
+      }
     }
   },
   "offlineContinue": "Continuar",
@@ -364,18 +322,18 @@
   "offlineRequestTitle": "Sol·licitud: {regionName}",
   "@offlineRequestTitle": {
     "placeholders": {
-      "regionName": {"type": "String"}
+      "regionName": {
+        "type": "String"
+      }
     }
   },
   "offlineRequestSent": "Sol·licitud enviada",
-
   "record": "Gravar",
   "recordPaused": "Pausat",
   "recordStart": "Iniciar gravació",
   "recordPause": "Pausar",
   "recordResume": "Reprendre",
   "recordStop": "Finalitzar",
-
   "navigationLoadTrack": "Carregar track",
   "navigationFollow": "Seguir",
   "navigationFollowing": "Seguint...",
@@ -383,35 +341,26 @@
   "navigationStart": "Iniciar",
   "navigationCancel": "Eliminar",
   "navigationStop": "Finalitzar",
-
   "menuProfile": "Perfil",
   "menuSettings": "Ajustos",
-
   "submenuImportGpx": "Importar GPX",
-
   "submenuCancel": "Cancel·lar",
   "submenuStop": "Finalitzar",
-
   "submenuPause": "Pausar",
   "submenuResume": "Reprendre",
-
   "submenuFollowingPause": "Pausar",
   "submenuFollowingResume": "Reprendre",
   "submenuFollowingStop": "Finalitzar",
-
   "gpsDisabledAppBar": "SENSE GPS",
   "recoverTrackDialogBody": "S'han detectat dades d'una ruta anterior no guardada. Vols recuperar-la o prefereixes començar-ne una de nova des de zero?",
   "waypointNoGps": "Esperant senyal GPS...",
   "waypointDefaultPrefix": "P",
   "gpsSearching": "Buscant...",
-
   "fixStart": "Punt d'inici",
   "fixEnd": "Punt final",
-
   "deleteCurrentTrackTitle": "Eliminar dades?",
   "deleteCurrentTrackMessage": "Vols eliminar la informació actual del track?",
   "deleteCurrentTrackKeep": "MANTENIR",
-
   "alarmsFitaTitle": "Fita",
   "alarmsFitaLabel": "Metres del punt",
   "alarmsFitaSelectMap": "Tria al mapa",
@@ -430,8 +379,9 @@
   "selectFitaMapAddPoint": "Afegir",
   "selectFitaMapDeletePoint": "Eliminar punt seleccionat",
   "selectFitaMapDeleteAll": "Esborrar tot",
-"selectFitaMapDeleteAllConfirm": "Vols eliminar totes les fites?",
+  "selectFitaMapDeleteAllConfirm": "Vols eliminar totes les fites?",
   "alarmsFitaResetConfirm": "Vols reiniciar totes les fites? Les ja assolides tornaran a estar pendents.",
   "alarmsFitaResetYes": "REINICIA",
-  "alarmsFitaResetKeep": "MANTÉN"
+  "alarmsFitaResetKeep": "MANTÉN",
+  "alarmsFitaEdit": "Editar"
 }

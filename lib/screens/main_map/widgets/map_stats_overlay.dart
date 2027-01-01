@@ -17,7 +17,16 @@ import 'package:strack_rec/theme/app_colors.dart';
 import 'package:strack_rec/widgets/gps_accuracy_bars.dart';
 
 class MapStatsOverlay extends ConsumerWidget {
-  const MapStatsOverlay({super.key});
+  final double? topOffset;
+  final double? leftOffset;
+  final bool compact;
+
+  const MapStatsOverlay({
+    super.key,
+    this.topOffset,
+    this.leftOffset,
+    this.compact = false,
+  });
 
   String _duration(Duration value) =>
       value.toString().split('.').first.padLeft(8, '0');
@@ -195,9 +204,9 @@ class MapStatsOverlay extends ConsumerWidget {
         .toList();
     if (selected.isEmpty) return const SizedBox.shrink();
     return Positioned(
-      top: 10,
-      left: 12,
-      child: _MapStatsCarousel(selected: selected),
+      top: topOffset ?? 10,
+      left: leftOffset ?? 12,
+      child: _MapStatsCarousel(selected: selected, compact: compact),
     );
   }
 }
@@ -216,9 +225,10 @@ class _MapStat {
 }
 
 class _MapStatsCarousel extends ConsumerStatefulWidget {
-  const _MapStatsCarousel({required this.selected});
+  const _MapStatsCarousel({required this.selected, this.compact = false});
 
   final List<MapEntry<String, _MapStat>> selected;
+  final bool compact;
 
   @override
   ConsumerState<_MapStatsCarousel> createState() => _MapStatsCarouselState();
@@ -255,11 +265,12 @@ class _MapStatsCarouselState extends ConsumerState<_MapStatsCarousel> {
   @override
   Widget build(BuildContext context) {
     final statsCardSize = (MediaQuery.sizeOf(context).width - 36) / 2;
-    final carouselSize = statsCardSize * 0.75;
+    final carouselWidth = widget.compact ? 140.0 : statsCardSize * 0.75;
+    final carouselHeight = widget.compact ? 76.0 : statsCardSize * 0.75;
 
     return SizedBox(
-      width: carouselSize,
-      height: carouselSize,
+      width: carouselWidth,
+      height: carouselHeight,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: Stack(
@@ -270,7 +281,7 @@ class _MapStatsCarouselState extends ConsumerState<_MapStatsCarousel> {
               onPageChanged: (index) => setState(() => _currentPage = index),
               itemBuilder: (context, index) {
                 final entry = widget.selected[index];
-                return _MapStatItem(stat: entry.value);
+                return _MapStatItem(stat: entry.value, compact: widget.compact);
               },
             ),
             if (widget.selected.length > 1)
@@ -329,14 +340,17 @@ class _MapStatsCarouselState extends ConsumerState<_MapStatsCarousel> {
 }
 
 class _MapStatItem extends StatelessWidget {
-  const _MapStatItem({required this.stat});
+  const _MapStatItem({required this.stat, this.compact = false});
 
   final _MapStat stat;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(8, 6, 8, 14)
+          : const EdgeInsets.fromLTRB(12, 12, 12, 20),
       decoration: BoxDecoration(
         color: AppColors.dark.withAlpha(150),
         border: Border.all(color: Colors.white.withAlpha(75)),
@@ -345,16 +359,17 @@ class _MapStatItem extends StatelessWidget {
         ],
       ),
       child: stat.isMultiline
-          ? _MapMultilineStat(stat: stat)
-          : _MapSingleLineStat(stat: stat),
+          ? _MapMultilineStat(stat: stat, compact: compact)
+          : _MapSingleLineStat(stat: stat, compact: compact),
     );
   }
 }
 
 class _MapMultilineStat extends StatelessWidget {
-  const _MapMultilineStat({required this.stat});
+  const _MapMultilineStat({required this.stat, this.compact = false});
 
   final _MapStat stat;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -365,17 +380,18 @@ class _MapMultilineStat extends StatelessWidget {
         Expanded(
           child: Center(
             child: Transform.translate(
-              offset: const Offset(0, 6),
+              offset: Offset(0, compact ? 2 : 6),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
                   stat.value ?? '--',
                   maxLines: 2,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Colors.amberAccent,
-                    fontSize: 18,
+                    fontSize: compact ? 14 : 18,
                     fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                     height: 1.2,
                   ),
                 ),
@@ -384,15 +400,15 @@ class _MapMultilineStat extends StatelessWidget {
           ),
         ),
         Transform.translate(
-          offset: const Offset(0, -6),
+          offset: Offset(0, compact ? -2 : -6),
           child: Text(
             stat.label,
-            maxLines: 2,
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.amberAccent,
-              fontSize: 15,
+              fontSize: compact ? 11 : 15,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -403,9 +419,10 @@ class _MapMultilineStat extends StatelessWidget {
 }
 
 class _MapSingleLineStat extends StatelessWidget {
-  const _MapSingleLineStat({required this.stat});
+  const _MapSingleLineStat({required this.stat, this.compact = false});
 
   final _MapStat stat;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -415,7 +432,7 @@ class _MapSingleLineStat extends StatelessWidget {
       children: [
         Expanded(
           child: Transform.translate(
-            offset: const Offset(0, 6),
+            offset: Offset(0, compact ? 2 : 6),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child:
@@ -424,25 +441,26 @@ class _MapSingleLineStat extends StatelessWidget {
                     stat.value ?? '--',
                     maxLines: 1,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Colors.amberAccent,
-                      fontSize: 22,
+                      fontSize: compact ? 18 : 22,
                       fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
             ),
           ),
         ),
         Transform.translate(
-          offset: const Offset(0, -6),
+          offset: Offset(0, compact ? -2 : -6),
           child: Text(
             stat.label,
-            maxLines: 2,
+            maxLines: compact ? 1 : 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.amberAccent,
-              fontSize: 15,
+              fontSize: compact ? 11 : 15,
               fontWeight: FontWeight.w700,
             ),
           ),

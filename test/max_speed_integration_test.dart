@@ -53,7 +53,7 @@ void main() {
     recorder.startRecording();
     final location = container.read(locationProvider.notifier) as TestLocation;
     location.update(position(0, 0));
-    for (var s = 1; s <= 7; s++) {
+    for (var s = 1; s <= 10; s++) {
       location.update(position(s, 0.00005 * s));
     }
     final peak = container.read(trackRecordingProvider).stats.maxSpeed;
@@ -85,7 +85,7 @@ void main() {
     final location = container.read(locationProvider.notifier) as TestLocation;
     location.update(position(0, 0));
     container.read(liveFollowStatsProvider);
-    for (var s = 1; s <= 7; s++) {
+    for (var s = 1; s <= 10; s++) {
       location.update(position(s, 0.00005 * s));
       container.read(liveFollowStatsProvider);
     }
@@ -107,12 +107,12 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'temp_track_data': jsonEncode({
         'points': [
-          for (var s = 0; s <= 7; s++)
+          for (var s = 0; s <= 10; s++)
             {
               'lat': 0.0,
               'lon': 0.00005 * s,
               'altitude': 0.0,
-              'timestamp': '2024-01-01T00:00:0${s}Z',
+              'timestamp': '2024-01-01T00:00:${s.toString().padLeft(2, '0')}Z',
               'accuracy': 1.0,
               'speed': s == 0 ? 0.0 : 20.0,
             },
@@ -164,6 +164,9 @@ void main() {
           <trkpt lat="0" lon="0.00025"><ele>0</ele><time>2024-01-01T00:00:05Z</time></trkpt>
           <trkpt lat="0" lon="0.00030"><ele>0</ele><time>2024-01-01T00:00:06Z</time></trkpt>
           <trkpt lat="0" lon="0.00035"><ele>0</ele><time>2024-01-01T00:00:07Z</time></trkpt>
+          <trkpt lat="0" lon="0.00040"><ele>0</ele><time>2024-01-01T00:00:08Z</time></trkpt>
+          <trkpt lat="0" lon="0.00045"><ele>0</ele><time>2024-01-01T00:00:09Z</time></trkpt>
+          <trkpt lat="0" lon="0.00050"><ele>0</ele><time>2024-01-01T00:00:10Z</time></trkpt>
         </trkseg></trk>
       </gpx>
     ''');

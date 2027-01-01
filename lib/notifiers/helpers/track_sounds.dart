@@ -91,7 +91,7 @@ class TrackSounds {
 
   Future<void> playFitaAlarm() async {
     try {
-      await _play(AssetSource('sound/alarm_waypoint_reached.mp3'));
+      await _play(AssetSource('sound/alarm_back_on_track.mp3'));
     } catch (e) {
       print("Error playing fita alarm: $e");
     }

@@ -17,11 +17,19 @@ import 'package:strack_rec/theme/app_dimensions.dart';
 class MapElevationHud extends ConsumerWidget {
   final bool isChartCollapsed;
   final Function(bool) onCollapseChanged;
+  final bool isLandscape;
+  final double leftInset;
+  final double rightInset;
+  final double bottomInset;
 
   const MapElevationHud({
     super.key,
     required this.isChartCollapsed,
     required this.onCollapseChanged,
+    this.isLandscape = false,
+    this.leftInset = 0.0,
+    this.rightInset = 0.0,
+    this.bottomInset = 0.0,
   });
 
   @override
@@ -81,36 +89,37 @@ class MapElevationHud extends ConsumerWidget {
       finalAvgSpeedStr = stats.avgSpeedStr;
     }
 
+    final elevationPanel = ElevationPanel(
+      isCollapsed: isChartCollapsed,
+      compact: isLandscape,
+      onCollapseChanged: (collapsed) {
+        final newValue = !isChartCollapsed;
+        onCollapseChanged(newValue);
+        _notifySelectionCollapse(ref, newValue);
+      },
+    );
+
+    final statsBar = SegmentStatsWidget(
+      distanceMeters: finalDistanceMeters,
+      timeElapsedStr: finalTimeStr,
+      avgSpeedStr: finalAvgSpeedStr,
+      ascentMeters: finalAscent,
+      descentMeters: finalDescent,
+      floating: false,
+      onTap: () {
+        final newValue = !isChartCollapsed;
+        onCollapseChanged(newValue);
+        _notifySelectionCollapse(ref, newValue);
+      },
+    );
+
     return Positioned(
-      left: 0,
-      right: 0,
-      bottom: 0.0, // Clavat al fons de la pantalla
+      left: isLandscape ? leftInset : 0,
+      right: isLandscape ? rightInset : 0,
+      bottom: isLandscape ? bottomInset : 0.0,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        children: [
-          // 📊 EL GRÀFIC D'ELEVACIONS (Que rebrà el flux de dades net sense parpelleigs)
-          ElevationPanel(
-            isCollapsed: isChartCollapsed,
-            onCollapseChanged: (collapsed) {
-              final newValue = !isChartCollapsed;
-              onCollapseChanged(newValue);
-              _notifySelectionCollapse(ref, newValue);
-            },
-          ),
-
-          SegmentStatsWidget(
-            distanceMeters: finalDistanceMeters,
-            timeElapsedStr: finalTimeStr,
-            avgSpeedStr: finalAvgSpeedStr,
-            ascentMeters: finalAscent,
-            descentMeters: finalDescent,
-            onTap: () {
-              final newValue = !isChartCollapsed;
-              onCollapseChanged(newValue);
-              _notifySelectionCollapse(ref, newValue);
-            },
-          ),
-        ],
+        children: [elevationPanel, statsBar],
       ),
     );
   }

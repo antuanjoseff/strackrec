@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:strack_rec/l10n/app_localizations.dart';
 import 'package:strack_rec/models/track.dart';
 import 'package:strack_rec/models/waypoint.dart';
+import 'package:strack_rec/notifiers/alarm_settings_notifier.dart';
 import 'package:strack_rec/notifiers/navigation_notifier.dart';
 import 'package:strack_rec/notifiers/waypoints_imported_notifier.dart';
 import 'package:strack_rec/notifiers/waypoints_recorded_notifier.dart';
@@ -397,6 +398,138 @@ class AppMessages {
                   Navigator.pop(context, true);
                 },
                 child: Text(AppLocalizations.of(context)!.ok),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  static Future<void> showFitaWaypointDetails(
+    BuildContext context,
+    WidgetRef ref, {
+    required int index,
+    required FitaWaypoint waypoint,
+    required bool enabled,
+    double? distanceMeters,
+    required VoidCallback onEdit,
+  }) {
+    final t = AppLocalizations.of(context)!;
+    final Color iconColor = !enabled
+        ? Colors.grey
+        : (waypoint.reached ? Colors.green.shade600 : Colors.red.shade600);
+
+    String? formattedDistance;
+    if (distanceMeters != null && distanceMeters.isFinite) {
+      formattedDistance = distanceMeters >= 1000
+          ? "${(distanceMeters / 1000).toStringAsFixed(2)} km"
+          : "${distanceMeters.toStringAsFixed(0)} m";
+    }
+
+    return _showBaseDialog(
+      context: context,
+      title: "${t.alarmsFitaTitle} #${index + 1}",
+      message: "",
+      icon: Icons.place_rounded,
+      iconColor: iconColor,
+      confirmLabel: null,
+      extraContent: [
+        _buildDetailItem(
+          t.selectFitaMapNewPointRadius,
+          "${waypoint.meters.toStringAsFixed(0)} m",
+          Icons.radar_outlined,
+        ),
+        if (formattedDistance != null)
+          _buildDetailItem(
+            t.statRangeDistance,
+            formattedDistance,
+            Icons.straighten_outlined,
+          ),
+        if (enabled && waypoint.reached)
+          _buildDetailItem(
+            t.alarmsFitaTitle,
+            t.alarmsFitaReached,
+            Icons.check_circle_outline,
+          ),
+      ],
+      actions: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            children: [
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.redAccent,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 8,
+                  ),
+                ),
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: Text(
+                  t.deleteConfirm.toUpperCase(),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+                onPressed: () async {
+                  Navigator.pop(context);
+
+                  final confirm = await _showBaseDialog(
+                    context: context,
+                    title: t.deleteWaypointTitle,
+                    message: t.deleteWaypointMessage,
+                    icon: Icons.delete_forever,
+                    iconColor: Colors.redAccent,
+                    confirmLabel: t.deleteConfirm,
+                    confirmColor: Colors.redAccent,
+                    cancelLabel: t.cancel,
+                  );
+
+                  if (confirm == true) {
+                    if (!context.mounted) return;
+                    final current = List<FitaWaypoint>.of(
+                      ref.read(alarmSettingsProvider).configuredFitaWaypoints,
+                    );
+                    if (index >= 0 && index < current.length) {
+                      current.removeAt(index);
+                      ref
+                          .read(alarmSettingsProvider.notifier)
+                          .setFitaWaypoints(current);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Row(
+                            children: [
+                              Expanded(child: Text(t.waypointDeletedSuccess)),
+                              IconButton(
+                                icon: const Icon(Icons.close),
+                                tooltip: MaterialLocalizations.of(
+                                  context,
+                                ).closeButtonTooltip,
+                                onPressed: () => ScaffoldMessenger.of(
+                                  context,
+                                ).hideCurrentSnackBar(),
+                              ),
+                            ],
+                          ),
+                          backgroundColor: Colors.green.shade800,
+                        ),
+                      );
+                    }
+                  }
+                },
+              ),
+              const Spacer(),
+              ElevatedButton.icon(
+                style: _buttonStyle(AppColors.skyBlue),
+                icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+                label: Text(t.alarmsFitaEdit),
+                onPressed: () {
+                  Navigator.pop(context);
+                  onEdit();
+                },
               ),
             ],
           ),

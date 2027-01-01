@@ -26,106 +26,265 @@ class GpxSettingsTab extends ConsumerWidget {
         settings.satellites &&
         settings.vAccuracies;
 
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
+
+    Future<void> saveTrack() async {
+      await ref.read(trackRecordingProvider.notifier).saveToCache();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(t.gpxTrackSaved)));
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F7),
       appBar: AppBar(
         backgroundColor: AppColors.primary,
         elevation: 0,
         centerTitle: false,
+        toolbarHeight: isLandscape ? 50 : null,
         iconTheme: const IconThemeData(color: Colors.white),
-        title: Text(
-          t.gpxTab,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _buildInfoBanner(t.gpxIncludeExtraData),
-          const SizedBox(height: 20),
-
-          // --- 🎯 CAPÇALERA INTEGRADA DE BAIXA VISIBILITAT ---
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // El botó minimalista de selecció global
-              _buildMinimalAllSelector(
-                context: context,
-                ref: ref,
-                isAllSelected: isAllSelected,
+        title: isLandscape
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    t.gpxTab,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    t.gpxIncludeExtraData,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
+              )
+            : Text(
+                t.gpxTab,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          _buildGpxSwitchCard(
-            ref: ref,
-            value: settings.accuracies,
-            field: "accuracies",
-            title: t.gpxAccuracyPerPoint,
-            icon: Icons.gps_fixed_rounded,
-          ),
-          const SizedBox(height: 12),
-
-          _buildGpxSwitchCard(
-            ref: ref,
-            value: settings.speeds,
-            field: "speeds",
-            title: t.gpxSpeed,
-            icon: Icons.speed_rounded,
-          ),
-          const SizedBox(height: 12),
-
-          _buildGpxSwitchCard(
-            ref: ref,
-            value: settings.headings,
-            field: "headings",
-            title: t.gpxHeading,
-            icon: Icons.explore_rounded,
-          ),
-          const SizedBox(height: 12),
-
-          _buildGpxSwitchCard(
-            ref: ref,
-            value: settings.satellites,
-            field: "satellites",
-            title: t.gpxSatellites,
-            icon: Icons.satellite_alt_rounded,
-          ),
-          const SizedBox(height: 12),
-
-          _buildGpxSwitchCard(
-            ref: ref,
-            value: settings.vAccuracies,
-            field: "vAccuracies",
-            title: t.gpxVerticalAccuracy,
-            icon: Icons.height_rounded,
-          ),
-
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed: hasTrackPoints
-                ? () async {
-                    await ref
-                        .read(trackRecordingProvider.notifier)
-                        .saveToCache();
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(
-                      context,
-                    ).showSnackBar(SnackBar(content: Text(t.gpxTrackSaved)));
-                  }
-                : null,
-            icon: const Icon(Icons.save_outlined),
-            label: Text(t.gpxSaveTrack),
-          ),
-
-          const SizedBox(height: 40),
+        actions: [
+          if (isLandscape)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: TextButton.icon(
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  final bool targetValue = !isAllSelected;
+                  final notifier = ref.read(gpxSettingsProvider.notifier);
+                  notifier.toggle("accuracies", targetValue);
+                  notifier.toggle("speeds", targetValue);
+                  notifier.toggle("headings", targetValue);
+                  notifier.toggle("satellites", targetValue);
+                  notifier.toggle("vAccuracies", targetValue);
+                },
+                icon: Icon(
+                  isAllSelected
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  color: Colors.white,
+                  size: 18,
+                ),
+                label: Text(
+                  isAllSelected ? t.gpxDeselectAll : t.gpxSelectAll,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
+      body: isLandscape
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    const spacing = 10.0;
+                    final cellHeight = (constraints.maxHeight - spacing) / 2;
+                    return GridView(
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        mainAxisSpacing: spacing,
+                        crossAxisSpacing: spacing,
+                        mainAxisExtent: cellHeight,
+                      ),
+                      children: [
+                        _buildGpxSwitchCard(
+                          ref: ref,
+                          value: settings.accuracies,
+                          field: "accuracies",
+                          title: t.gpxAccuracyPerPoint,
+                          icon: Icons.gps_fixed_rounded,
+                        ),
+                        _buildGpxSwitchCard(
+                          ref: ref,
+                          value: settings.speeds,
+                          field: "speeds",
+                          title: t.gpxSpeed,
+                          icon: Icons.speed_rounded,
+                        ),
+                        _buildGpxSwitchCard(
+                          ref: ref,
+                          value: settings.headings,
+                          field: "headings",
+                          title: t.gpxHeading,
+                          icon: Icons.explore_rounded,
+                        ),
+                        _buildGpxSwitchCard(
+                          ref: ref,
+                          value: settings.satellites,
+                          field: "satellites",
+                          title: t.gpxSatellites,
+                          icon: Icons.satellite_alt_rounded,
+                        ),
+                        _buildGpxSwitchCard(
+                          ref: ref,
+                          value: settings.vAccuracies,
+                          field: "vAccuracies",
+                          title: t.gpxVerticalAccuracy,
+                          icon: Icons.height_rounded,
+                        ),
+                        // 6a cel·la: acció Desar track
+                        Material(
+                          color: hasTrackPoints
+                              ? AppColors.primary
+                              : Colors.grey.shade200,
+                          borderRadius: BorderRadius.circular(16),
+                          elevation: hasTrackPoints ? 2 : 0,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: hasTrackPoints ? saveTrack : null,
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.save_outlined,
+                                    size: 28,
+                                    color: hasTrackPoints
+                                        ? Colors.white
+                                        : Colors.grey.shade500,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    t.gpxSaveTrack,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: hasTrackPoints
+                                          ? Colors.white
+                                          : Colors.grey.shade500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                _buildInfoBanner(t.gpxIncludeExtraData),
+                const SizedBox(height: 20),
+
+                // --- 🎯 CAPÇALERA INTEGRADA DE BAIXA VISIBILITAT ---
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // El botó minimalista de selecció global
+                    _buildMinimalAllSelector(
+                      context: context,
+                      ref: ref,
+                      isAllSelected: isAllSelected,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+
+                _buildGpxSwitchCard(
+                  ref: ref,
+                  value: settings.accuracies,
+                  field: "accuracies",
+                  title: t.gpxAccuracyPerPoint,
+                  icon: Icons.gps_fixed_rounded,
+                ),
+                const SizedBox(height: 12),
+
+                _buildGpxSwitchCard(
+                  ref: ref,
+                  value: settings.speeds,
+                  field: "speeds",
+                  title: t.gpxSpeed,
+                  icon: Icons.speed_rounded,
+                ),
+                const SizedBox(height: 12),
+
+                _buildGpxSwitchCard(
+                  ref: ref,
+                  value: settings.headings,
+                  field: "headings",
+                  title: t.gpxHeading,
+                  icon: Icons.explore_rounded,
+                ),
+                const SizedBox(height: 12),
+
+                _buildGpxSwitchCard(
+                  ref: ref,
+                  value: settings.satellites,
+                  field: "satellites",
+                  title: t.gpxSatellites,
+                  icon: Icons.satellite_alt_rounded,
+                ),
+                const SizedBox(height: 12),
+
+                _buildGpxSwitchCard(
+                  ref: ref,
+                  value: settings.vAccuracies,
+                  field: "vAccuracies",
+                  title: t.gpxVerticalAccuracy,
+                  icon: Icons.height_rounded,
+                ),
+
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: hasTrackPoints ? saveTrack : null,
+                  icon: const Icon(Icons.save_outlined),
+                  label: Text(t.gpxSaveTrack),
+                ),
+
+                const SizedBox(height: 40),
+              ],
+            ),
     );
   }
   // lib/screens/settings/tabs/gpx_settings_tab.dart (Bloc 2 de 2)

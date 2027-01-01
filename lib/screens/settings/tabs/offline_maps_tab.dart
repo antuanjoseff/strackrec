@@ -542,6 +542,433 @@ class _OfflineMapsScreenState extends ConsumerState<OfflineMapsScreen> {
       }
     });
 
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
+
+    final switchCard = Material(
+      color: Colors.white.withValues(alpha: 0.94),
+      elevation: isLandscape ? 4 : 2,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: isLandscape ? 6 : 8,
+        ),
+        child: _OfflineSwitchRow(
+          value: offline.enabled,
+          // Si ja està activat sempre es pot desactivar,
+          // encara que no hi hagi cap regió descarregada.
+          enabled: offline.hasDownloadedRegions || offline.enabled,
+          onChanged: notifier.setEnabled,
+        ),
+      ),
+    );
+
+    final legendCard = Material(
+      color: Colors.white.withValues(alpha: 0.94),
+      elevation: isLandscape ? 4 : 2,
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: isLandscape ? 6 : 8,
+        ),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 180),
+          alignment: Alignment.topCenter,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (hasAvailable)
+                _LegendCheckRow(
+                  color: const Color(0xFF1E88E5),
+                  icon: Icons.download_outlined,
+                  label: t.offlineAvailableRegionHint,
+                  value: _showAvailable,
+                  onChanged: (v) {
+                    setState(() => _showAvailable = v);
+                    _addOrUpdateRegionLayers(offline.regions);
+                  },
+                ),
+              if (hasDownloaded)
+                _LegendCheckRow(
+                  color: const Color(0xFF2E7D32),
+                  icon: Icons.check_circle_outline,
+                  label: t.offlineDownloadedRegionHint,
+                  value: _showDownloaded,
+                  onChanged: (v) {
+                    setState(() => _showDownloaded = v);
+                    _addOrUpdateRegionLayers(offline.regions);
+                  },
+                ),
+              if (!offline.hasDownloadedRegions) ...[
+                if (hasAvailable) const SizedBox(height: 6),
+                Text(
+                  t.offlineEnableHint,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final mapStack = Stack(
+      children: [
+        Positioned.fill(
+          child: MapLibreMap(
+            tiltGesturesEnabled: false,
+            rotateGesturesEnabled: true,
+            trackCameraPosition: true,
+            compassEnabled: false,
+            styleString: "assets/osm_style.json",
+            initialCameraPosition: const CameraPosition(
+              target: LatLng(41.7, 1.7), // centre de Catalunya
+              zoom: 6.2,
+            ),
+            onMapCreated: (controller) {
+              _controller = controller;
+
+              // Si el toc cau sobre una regió, només es dispara
+              // onFeatureTapped (no onMapClick).
+              controller.onFeatureTapped.add((
+                point,
+                latLng,
+                featureId,
+                layerId,
+                annotation,
+              ) {
+                if (layerId == _fillLayerId || layerId == _lineLayerId) {
+                  _onMapClick(latLng);
+                }
+              });
+            },
+            onCameraMove: (cameraPosition) {
+              ref
+                  .read(mapBearingProvider.notifier)
+                  .update(cameraPosition.bearing);
+            },
+            onStyleLoadedCallback: () async {
+              if (_disposed || _controller == null) return;
+              final current = ref.read(offlineMapsProvider).regions;
+              await _addOrUpdateRegionLayers(current);
+              await _fitCameraToRegions(current);
+            },
+            onMapClick: (point, latLng) => _onMapClick(latLng),
+            onMapLongClick: (point, latLng) => _onMapLongClick(latLng),
+          ),
+        ),
+        if (offline.loadingRegions || _loadingGeofabrikRegions)
+          Positioned.fill(
+            child: AbsorbPointer(
+              child: ColoredBox(
+                color: Colors.transparent,
+                child: Center(
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 4,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (!isLandscape) ...[
+          if (_requestPanel == null)
+            Positioned(
+              top: 8,
+              left: 8,
+              right: 8,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [switchCard, const SizedBox(height: 8), legendCard],
+              ),
+            ),
+        ] else ...[
+          // Top-start: 1 sola targeta compacta (~170 dp) amb scroll intern
+          Positioned(
+            top: 0,
+            left: 0,
+            child: SafeArea(
+              bottom: false,
+              right: false,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8, left: 10),
+                child: SizedBox(
+                  width: 170,
+                  child: _requestPanel == null
+                      ? ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: (size.height - 76).clamp(120.0, 300.0),
+                          ),
+                          child: Material(
+                            color: Colors.white.withValues(alpha: 0.94),
+                            elevation: 4,
+                            borderRadius: BorderRadius.circular(10),
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 8,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _OfflineSwitchRow(
+                                    value: offline.enabled,
+                                    enabled:
+                                        offline.hasDownloadedRegions ||
+                                        offline.enabled,
+                                    onChanged: notifier.setEnabled,
+                                    compact: true,
+                                  ),
+                                  const Divider(height: 12),
+                                  if (hasAvailable)
+                                    _LegendCheckRow(
+                                      color: const Color(0xFF1E88E5),
+                                      icon: Icons.download_outlined,
+                                      label: t.offlineAvailableRegionHint,
+                                      value: _showAvailable,
+                                      onChanged: (v) {
+                                        setState(() => _showAvailable = v);
+                                        _addOrUpdateRegionLayers(
+                                          offline.regions,
+                                        );
+                                      },
+                                    ),
+                                  if (hasDownloaded)
+                                    _LegendCheckRow(
+                                      color: const Color(0xFF2E7D32),
+                                      icon: Icons.check_circle_outline,
+                                      label: t.offlineDownloadedRegionHint,
+                                      value: _showDownloaded,
+                                      onChanged: (v) {
+                                        setState(() => _showDownloaded = v);
+                                        _addOrUpdateRegionLayers(
+                                          offline.regions,
+                                        );
+                                      },
+                                    ),
+                                  if (!offline.hasDownloadedRegions) ...[
+                                    if (hasAvailable) const SizedBox(height: 4),
+                                    Text(
+                                      t.offlineEnableHint,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(fontSize: 11),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ),
+          // Bottom-start: botó circular de fletxa enrere
+          Positioned(
+            left: 0,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              right: false,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10, bottom: 10),
+                child: Material(
+                  color: AppColors.primary,
+                  elevation: 4,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => Navigator.of(context).maybePop(),
+                    child: const SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Icon(
+                        Icons.arrow_back,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Top-end: brúixola circular
+          Positioned(
+            top: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              left: false,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8, right: 10),
+                child: CompassScalePanel(
+                  showScale: false,
+                  onTapCompass: () =>
+                      _controller?.animateCamera(CameraUpdate.bearingTo(0)),
+                ),
+              ),
+            ),
+          ),
+        ],
+        if (_requestPanel == null && downloadingRegion == null)
+          Positioned(
+            left: 8,
+            right: 8,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: isLandscape
+                    ? IgnorePointer(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 460),
+                            child: Material(
+                              color: Colors.white.withValues(alpha: 0.94),
+                              elevation: 4,
+                              borderRadius: BorderRadius.circular(20),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 6,
+                                ),
+                                child: _LegendItem(
+                                  icon: Icons.touch_app_outlined,
+                                  label: t.offlineLongPressHint,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    : Material(
+                        color: Colors.white.withValues(alpha: 0.94),
+                        elevation: 2,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          child: _LegendItem(
+                            icon: Icons.touch_app_outlined,
+                            label: t.offlineLongPressHint,
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+              if (_requestPanel case final panel?)
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                      child: NotificationListener<SizeChangedLayoutNotification>(
+                        onNotification: (_) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            final region = _proposedRegion;
+                            if (mounted && region != null) {
+                              _focusCameraOnRegion(region);
+                            }
+                          });
+                          return false;
+                        },
+                        child: SizeChangedLayoutNotifier(
+                          child: Material(
+                            key: _requestPanelKey,
+                            color: Colors.white.withValues(alpha: 0.97),
+                            elevation: 4,
+                            borderRadius: BorderRadius.circular(12),
+                            child: panel,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (downloadingRegion case final region?)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      child: Material(
+                        color: Colors.white.withValues(alpha: 0.96),
+                        elevation: 3,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text('${t.downloading} ${region.name}'),
+                                    const SizedBox(height: 6),
+                                    LinearProgressIndicator(
+                                      value:
+                                          downloadTotal != null &&
+                                              downloadTotal > 0
+                                          ? ((region.progress ?? 0) /
+                                                    downloadTotal)
+                                                .clamp(0.0, 1.0)
+                                          : null,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: Text(
+                                        '${_formatBytes(region.progress ?? 0)} / ${downloadTotal == null ? '—' : _formatBytes(downloadTotal)}',
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall?.copyWith(
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: t.cancel,
+                                onPressed: notifier.cancelDownload,
+                                icon: const Icon(Icons.close),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+
     return PopScope(
       canPop: !isDownloading,
       onPopInvokedWithResult: (didPop, result) async {
@@ -554,280 +981,35 @@ class _OfflineMapsScreenState extends ConsumerState<OfflineMapsScreen> {
       },
       child: Scaffold(
         backgroundColor: const Color(0xFFF5F5F7),
-        appBar: AppBar(
-          backgroundColor: AppColors.primary,
-          iconTheme: const IconThemeData(color: Colors.white),
-          title: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                offline.enabled ? t.offlineTab : t.onlineLabel,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
+        appBar: isLandscape
+            ? null
+            : AppBar(
+                backgroundColor: AppColors.primary,
+                iconTheme: const IconThemeData(color: Colors.white),
+                title: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      offline.enabled ? t.offlineTab : t.onlineLabel,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
+                centerTitle: false,
+                elevation: 0,
+                actions: [
+                  CompassScalePanel(
+                    showScale: false,
+                    onTapCompass: () =>
+                        _controller?.animateCamera(CameraUpdate.bearingTo(0)),
+                  ),
+                ],
               ),
-            ],
-          ),
-          centerTitle: false,
-          elevation: 0,
-          actions: [
-            CompassScalePanel(
-              showScale: false,
-              onTapCompass: () =>
-                  _controller?.animateCamera(CameraUpdate.bearingTo(0)),
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: MapLibreMap(
-                  tiltGesturesEnabled: false,
-                  rotateGesturesEnabled: true,
-                  trackCameraPosition: true,
-                  compassEnabled: false,
-                  styleString: "assets/osm_style.json",
-                  initialCameraPosition: const CameraPosition(
-                    target: LatLng(41.7, 1.7), // centre de Catalunya
-                    zoom: 6.2,
-                  ),
-                  onMapCreated: (controller) {
-                    _controller = controller;
-
-                    // Si el toc cau sobre una regió, només es dispara
-                    // onFeatureTapped (no onMapClick).
-                    controller.onFeatureTapped.add((
-                      point,
-                      latLng,
-                      featureId,
-                      layerId,
-                      annotation,
-                    ) {
-                      if (layerId == _fillLayerId || layerId == _lineLayerId) {
-                        _onMapClick(latLng);
-                      }
-                    });
-                  },
-                  onCameraMove: (cameraPosition) {
-                    ref
-                        .read(mapBearingProvider.notifier)
-                        .update(cameraPosition.bearing);
-                  },
-                  onStyleLoadedCallback: () async {
-                    if (_disposed || _controller == null) return;
-                    final current = ref.read(offlineMapsProvider).regions;
-                    await _addOrUpdateRegionLayers(current);
-                    await _fitCameraToRegions(current);
-                  },
-                  onMapClick: (point, latLng) => _onMapClick(latLng),
-                  onMapLongClick: (point, latLng) => _onMapLongClick(latLng),
-                ),
-              ),
-
-              if (offline.loadingRegions || _loadingGeofabrikRegions)
-                Positioned.fill(
-                  child: AbsorbPointer(
-                    child: ColoredBox(
-                      color: Colors.transparent,
-                      child: Center(
-                        child: SizedBox(
-                          width: 40,
-                          height: 40,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 4,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              if (_requestPanel == null)
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  right: 8,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Material(
-                        color: Colors.white.withValues(alpha: 0.94),
-                        elevation: 2,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                          child: _OfflineSwitchRow(
-                            value: offline.enabled,
-                            // Si ja està activat sempre es pot desactivar,
-                            // encara que no hi hagi cap regió descarregada.
-                            enabled:
-                                offline.hasDownloadedRegions || offline.enabled,
-                            onChanged: notifier.setEnabled,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Material(
-                        color: Colors.white.withValues(alpha: 0.94),
-                        elevation: 2,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                          child: AnimatedSize(
-                            duration: const Duration(milliseconds: 180),
-                            alignment: Alignment.topCenter,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (hasAvailable)
-                                  _LegendCheckRow(
-                                    color: const Color(0xFF1E88E5),
-                                    icon: Icons.download_outlined,
-                                    label: t.offlineAvailableRegionHint,
-                                    value: _showAvailable,
-                                    onChanged: (v) {
-                                      setState(() => _showAvailable = v);
-                                      _addOrUpdateRegionLayers(offline.regions);
-                                    },
-                                  ),
-                                if (hasDownloaded)
-                                  _LegendCheckRow(
-                                    color: const Color(0xFF2E7D32),
-                                    icon: Icons.check_circle_outline,
-                                    label: t.offlineDownloadedRegionHint,
-                                    value: _showDownloaded,
-                                    onChanged: (v) {
-                                      setState(() => _showDownloaded = v);
-                                      _addOrUpdateRegionLayers(offline.regions);
-                                    },
-                                  ),
-                                if (!offline.hasDownloadedRegions) ...[
-                                  if (hasAvailable) const SizedBox(height: 6),
-                                  Text(
-                                    t.offlineEnableHint,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              if (_requestPanel == null && downloadingRegion == null)
-                Positioned(
-                  left: 8,
-                  right: 8,
-                  bottom: 8,
-                  child: Material(
-                    color: Colors.white.withValues(alpha: 0.94),
-                    elevation: 2,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      child: _LegendItem(
-                        icon: Icons.touch_app_outlined,
-                        label: t.offlineLongPressHint,
-                      ),
-                    ),
-                  ),
-                ),
-              if (_requestPanel case final panel?)
-                Positioned(
-                  bottom: 8,
-                  left: 8,
-                  right: 8,
-                  child: NotificationListener<SizeChangedLayoutNotification>(
-                    onNotification: (_) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        final region = _proposedRegion;
-                        if (mounted && region != null) {
-                          _focusCameraOnRegion(region);
-                        }
-                      });
-                      return false;
-                    },
-                    child: SizeChangedLayoutNotifier(
-                      child: Material(
-                        key: _requestPanelKey,
-                        color: Colors.white.withValues(alpha: 0.97),
-                        elevation: 4,
-                        borderRadius: BorderRadius.circular(12),
-                        child: panel,
-                      ),
-                    ),
-                  ),
-                ),
-              if (downloadingRegion case final region?)
-                Positioned(
-                  left: 12,
-                  right: 12,
-                  bottom: 12,
-                  child: Material(
-                    color: Colors.white.withValues(alpha: 0.96),
-                    elevation: 3,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text('${t.downloading} ${region.name}'),
-                                const SizedBox(height: 6),
-                                LinearProgressIndicator(
-                                  value:
-                                      downloadTotal != null && downloadTotal > 0
-                                      ? ((region.progress ?? 0) / downloadTotal)
-                                            .clamp(0.0, 1.0)
-                                      : null,
-                                ),
-                                const SizedBox(height: 4),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: Text(
-                                    '${_formatBytes(region.progress ?? 0)} / ${downloadTotal == null ? '—' : _formatBytes(downloadTotal)}',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: t.cancel,
-                            onPressed: notifier.cancelDownload,
-                            icon: const Icon(Icons.close),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        body: isLandscape ? mapStack : SafeArea(child: mapStack),
       ),
     );
   }
@@ -1114,11 +1296,13 @@ class _OfflineSwitchRow extends StatelessWidget {
   final bool value;
   final bool enabled;
   final ValueChanged<bool> onChanged;
+  final bool compact;
 
   const _OfflineSwitchRow({
     required this.value,
     required this.enabled,
     required this.onChanged,
+    this.compact = false,
   });
 
   @override
@@ -1140,13 +1324,13 @@ class _OfflineSwitchRow extends StatelessWidget {
               child: Text(
                 value ? t.offlineModeActive : t.offlineModeInactive,
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: compact ? 12 : 15,
                   fontWeight: FontWeight.bold,
                   color: value ? AppColors.primary : Colors.black87,
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: compact ? 6 : 12),
             AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               width: 58,

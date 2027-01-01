@@ -1068,6 +1068,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get alarmsFitaResetKeep => 'BEHOUDEN';
+
+  @override
+  String get alarmsFitaEdit => 'Bewerken';
 }
 
 /// The translations for Dutch Flemish, as used in Belgium (`nl_BE`).
@@ -2134,4 +2137,7 @@ class AppLocalizationsNlBe extends AppLocalizationsNl {
 
   @override
   String get alarmsFitaResetKeep => 'BEHOUDEN';
+
+  @override
+  String get alarmsFitaEdit => 'Bewerken';
 }

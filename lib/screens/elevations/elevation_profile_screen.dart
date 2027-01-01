@@ -225,127 +225,207 @@ class _ElevationProfileScreenState
           ),
         ),
         backgroundColor: AppColors.primary,
+        centerTitle:
+            MediaQuery.sizeOf(context).width >
+                MediaQuery.sizeOf(context).height
+            ? true
+            : null,
+        toolbarHeight:
+            MediaQuery.sizeOf(context).width >
+                MediaQuery.sizeOf(context).height
+            ? 46
+            : null,
         elevation: 0,
       ),
-      body: Column(
-        children: [
-          const SizedBox(height: 12),
-          HeaderLegendWidget(
-            hasReal: hasReal,
-            hasImported: hasFuture,
-            primaryIsReal: true,
-            rangeStartIndex: selectedIndexStart,
-            rangeEndIndex: selectedIndexEnd,
-          ),
-          Container(
-            margin: const EdgeInsets.all(16),
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(10),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            height:
-                MediaQuery.of(context).size.height *
-                AppDimensions.elevationChartHeightRatio,
-            child: ElevationChartWidget(
-              // key: const ValueKey("elevation_chart_static_pure"),
-              pastAlts: chartPastAlts,
-              pastDists: chartPastDists,
-              futureAlts: futureAlts,
-              futureDistsGlobal: futureDistsGlobal,
-              recordedWaypointGlobalDists: recordedWaypointGlobalDists,
-              importedWaypointGlobalDists: importedWaypointGlobalDists,
-              realColor: trackColor,
-              importedColor: importedTrackColor,
-              graphNeedleColor: AppColors.primary,
-              sliderStartNeedleColor: Colors.green,
-              sliderEndNeedleColor: Colors.red,
-            ),
-          ),
+      body: Builder(
+        builder: (context) {
+          final size = MediaQuery.sizeOf(context);
+          final isLandscape = size.width > size.height;
 
-          if (rangeDistance != null) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.yellow,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withAlpha(12),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
+          final chartWidget = ElevationChartWidget(
+            pastAlts: chartPastAlts,
+            pastDists: chartPastDists,
+            futureAlts: futureAlts,
+            futureDistsGlobal: futureDistsGlobal,
+            recordedWaypointGlobalDists: recordedWaypointGlobalDists,
+            importedWaypointGlobalDists: importedWaypointGlobalDists,
+            realColor: trackColor,
+            importedColor: importedTrackColor,
+            graphNeedleColor: AppColors.primary,
+            sliderStartNeedleColor: Colors.green,
+            sliderEndNeedleColor: Colors.red,
+          );
+
+          final rangeCard = rangeDistance == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.yellow,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(12),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t.statRangeSelectedTitle,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black87,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          "${t.statRangeDistance}: ${(rangeDistance / 1000).toStringAsFixed(2)} km",
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          "${t.statRangeAscent}: ${rangeAscent!.toStringAsFixed(0)} m",
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          "${t.statRangeDescent}: ${rangeDescent!.toStringAsFixed(0)} m",
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        if (rangeTime != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            "${t.statRangeTime}: ${rangeTime.inMinutes} min",
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+
+          final waypointsList = WaypointsListWidget(
+            recorded: recordedWps,
+            imported: importedWps,
+            selectedStartIndex: selectedIndexStart,
+            selectedEndIndex: selectedIndexEnd,
+            onToggleWaypoint: (wp) => _onToggleWaypoint(wp, allWpIndexes),
+          );
+
+          if (isLandscape) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Row(
                   children: [
-                    Text(
-                      t.statRangeSelectedTitle,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black87,
+                    Expanded(
+                      flex: 6,
+                      child: Column(
+                        children: [
+                          HeaderLegendWidget(
+                            hasReal: hasReal,
+                            hasImported: hasFuture,
+                            primaryIsReal: true,
+                            rangeStartIndex: selectedIndexStart,
+                            rangeEndIndex: selectedIndexEnd,
+                          ),
+                          const SizedBox(height: 8),
+                          Expanded(
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withAlpha(10),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: chartWidget,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      "${t.statRangeDistance}: ${(rangeDistance / 1000).toStringAsFixed(2)} km",
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 4,
+                      child: Column(
+                        children: [
+                          if (rangeCard != null) rangeCard,
+                          Expanded(child: waypointsList),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      "${t.statRangeAscent}: ${rangeAscent!.toStringAsFixed(0)} m",
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      "${t.statRangeDescent}: ${rangeDescent!.toStringAsFixed(0)} m",
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    if (rangeTime != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        "${t.statRangeTime}: ${rangeTime.inMinutes} min",
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                    ],
                   ],
                 ),
               ),
-            ),
-          ],
+            );
+          }
 
-          // 🟢 SOLUCIÓ EXPANSIÓ: S'afegeix Expanded per permetre que la llista faci scroll vertical sense trencar el viewport de la Column
-          Expanded(
-            child: WaypointsListWidget(
-              recorded: recordedWps,
-              imported: importedWps,
-              selectedStartIndex: selectedIndexStart,
-              selectedEndIndex: selectedIndexEnd,
-              onToggleWaypoint: (wp) => _onToggleWaypoint(wp, allWpIndexes),
-            ),
-          ),
-          const SizedBox(height: 40),
-        ],
+          return Column(
+            children: [
+              const SizedBox(height: 12),
+              HeaderLegendWidget(
+                hasReal: hasReal,
+                hasImported: hasFuture,
+                primaryIsReal: true,
+                rangeStartIndex: selectedIndexStart,
+                rangeEndIndex: selectedIndexEnd,
+              ),
+              Container(
+                margin: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(10),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                height:
+                    MediaQuery.of(context).size.height *
+                    AppDimensions.elevationChartHeightRatio,
+                child: chartWidget,
+              ),
+              if (rangeCard != null) rangeCard,
+              Expanded(child: waypointsList),
+              const SizedBox(height: 40),
+            ],
+          );
+        },
       ),
     );
   }

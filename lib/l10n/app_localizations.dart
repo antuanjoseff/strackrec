@@ -2205,6 +2205,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'KEEP'**
   String get alarmsFitaResetKeep;
+
+  /// No description provided for @alarmsFitaEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get alarmsFitaEdit;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

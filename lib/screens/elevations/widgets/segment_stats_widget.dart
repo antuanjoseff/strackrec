@@ -8,6 +8,7 @@ class SegmentStatsWidget extends StatelessWidget {
   final double ascentMeters;
   final double descentMeters;
   final VoidCallback? onTap;
+  final bool floating;
 
   const SegmentStatsWidget({
     super.key,
@@ -17,6 +18,7 @@ class SegmentStatsWidget extends StatelessWidget {
     required this.ascentMeters,
     required this.descentMeters,
     this.onTap,
+    this.floating = false,
   });
 
   @override
@@ -27,14 +29,26 @@ class SegmentStatsWidget extends StatelessWidget {
       child: Container(
         height: 36,
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        color: AppColors.dark.withAlpha(150),
+        padding: EdgeInsets.symmetric(horizontal: floating ? 12 : 10),
+        decoration: BoxDecoration(
+          color: AppColors.dark.withAlpha(floating ? 185 : 150),
+          borderRadius: floating ? BorderRadius.circular(18) : null,
+          boxShadow: floating
+              ? const [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.only(right: 14),
+                padding: EdgeInsets.only(right: floating ? 6 : 14),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -67,6 +81,12 @@ class SegmentStatsWidget extends StatelessWidget {
                 ),
               ),
             ),
+            if (floating)
+              const Icon(
+                Icons.info_outline_rounded,
+                size: 16,
+                color: Colors.white70,
+              ),
           ],
         ),
       ),
@@ -89,6 +109,7 @@ class SegmentStatsWidget extends StatelessWidget {
             color: color,
             fontSize: 11,
             fontWeight: FontWeight.bold,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],

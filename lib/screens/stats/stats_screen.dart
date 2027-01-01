@@ -412,41 +412,68 @@ class _TrackStatsScreenState extends ConsumerState<TrackStatsScreen> {
     };
 
     final List<String> currentOrder = prefsState.order;
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(t.trackStatsTitle),
         backgroundColor: AppColors.primary,
+        centerTitle: isLandscape ? true : null,
+        toolbarHeight: isLandscape ? 46 : null,
       ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(12.0),
-          child: ReorderableGridView.count(
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.0,
-            onReorder: (oldIndex, newIndex) {
-              ref.read(statsPrefsProvider.notifier).reorder(oldIndex, newIndex);
-            },
-            children: currentOrder.map((key) {
-              String statId(int index) =>
-                  '$key:${key == 'dist' && !isFollowing && index == 1 ? 2 : index}';
-              return _StatCard(
-                key: ValueKey(key),
-                controller: _controllers![key]!,
-                height: double.infinity,
-                onPageChanged: (index) => ref
-                    .read(statsPrefsProvider.notifier)
-                    .setCarouselIdx(key, index),
-                isMapStatSelected: (index) =>
-                    prefsState.mapStatIds.contains(statId(index)),
-                onToggleMapStat: (index) => ref
-                    .read(statsPrefsProvider.notifier)
-                    .toggleMapStat(statId(index)),
-                pages: cardPages[key]!,
+          padding: EdgeInsets.all(isLandscape ? 10.0 : 12.0),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final int crossAxisCount = isLandscape ? 3 : 2;
+              final double spacing = isLandscape ? 10.0 : 12.0;
+              double aspectRatio = 1.0;
+
+              if (isLandscape) {
+                const int rows = 2;
+                const double minCellHeight = 124.0;
+                final cellWidth =
+                    (constraints.maxWidth - (crossAxisCount - 1) * spacing) /
+                    crossAxisCount;
+                final availableHeight =
+                    (constraints.maxHeight - (rows - 1) * spacing) / rows;
+                final cellHeight = math.max(availableHeight, minCellHeight);
+                aspectRatio = cellWidth / cellHeight;
+              }
+
+              return ReorderableGridView.count(
+                crossAxisCount: crossAxisCount,
+                mainAxisSpacing: spacing,
+                crossAxisSpacing: spacing,
+                childAspectRatio: aspectRatio,
+                onReorder: (oldIndex, newIndex) {
+                  ref
+                      .read(statsPrefsProvider.notifier)
+                      .reorder(oldIndex, newIndex);
+                },
+                children: currentOrder.map((key) {
+                  String statId(int index) =>
+                      '$key:${key == 'dist' && !isFollowing && index == 1 ? 2 : index}';
+                  return _StatCard(
+                    key: ValueKey(key),
+                    controller: _controllers![key]!,
+                    height: double.infinity,
+                    compact: isLandscape,
+                    onPageChanged: (index) => ref
+                        .read(statsPrefsProvider.notifier)
+                        .setCarouselIdx(key, index),
+                    isMapStatSelected: (index) =>
+                        prefsState.mapStatIds.contains(statId(index)),
+                    onToggleMapStat: (index) => ref
+                        .read(statsPrefsProvider.notifier)
+                        .toggleMapStat(statId(index)),
+                    pages: cardPages[key]!,
+                  );
+                }).toList(),
               );
-            }).toList(),
+            },
           ),
         ),
       ),
@@ -459,8 +486,11 @@ class _GpsAccuracyPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
+
     return Padding(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(isLandscape ? 12 : 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -482,16 +512,19 @@ class _GpsAccuracyPage extends StatelessWidget {
           ),
           Expanded(
             child: Center(
-              child: Transform.scale(
-                scale: 3,
-                child: GpsAccuracyBars(
-                  textColor: Colors.black87,
-                  inactiveBarColor: Color(0x4B000000),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Transform.scale(
+                  scale: isLandscape ? 2.2 : 3,
+                  child: const GpsAccuracyBars(
+                    textColor: Colors.black87,
+                    inactiveBarColor: Color(0x4B000000),
+                  ),
                 ),
               ),
             ),
           ),
-          SizedBox(height: 12),
+          SizedBox(height: isLandscape ? 8 : 12),
         ],
       ),
     );
@@ -598,6 +631,7 @@ class _StatCard extends StatefulWidget {
   final Function(int) onPageChanged;
   final bool Function(int) isMapStatSelected;
   final Future<void> Function(int) onToggleMapStat;
+  final bool compact;
 
   const _StatCard({
     super.key,
@@ -607,6 +641,7 @@ class _StatCard extends StatefulWidget {
     required this.onPageChanged,
     required this.isMapStatSelected,
     required this.onToggleMapStat,
+    this.compact = false,
   });
 
   @override
@@ -673,7 +708,7 @@ class _StatCardState extends State<_StatCard> {
             ),
             if (widget.pages.length > 1)
               Positioned(
-                bottom: 12,
+                bottom: widget.compact ? 8 : 12,
                 left: 16,
                 right: 16,
                 child: Row(
@@ -696,8 +731,8 @@ class _StatCardState extends State<_StatCard> {
                 ),
               ),
             Positioned(
-              bottom: 4,
-              right: 4,
+              bottom: widget.compact ? 0 : 4,
+              right: widget.compact ? 0 : 4,
               child: IconButton(
                 tooltip: widget.isMapStatSelected(_currentPage)
                     ? 'Treure del mapa'
@@ -757,6 +792,8 @@ class _StatPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
     final String val =
         customValue ??
         (value == null
@@ -764,7 +801,7 @@ class _StatPage extends StatelessWidget {
             : (isInt ? value!.toStringAsFixed(0) : value!.toStringAsFixed(1)));
 
     return Padding(
-      padding: const EdgeInsets.all(16.0),
+      padding: EdgeInsets.all(isLandscape ? 12.0 : 16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -774,7 +811,7 @@ class _StatPage extends StatelessWidget {
             children: [
               Expanded(
                 child: SizedBox(
-                  height: 28,
+                  height: isLandscape ? 26 : 28,
                   child: Text(
                     label.toUpperCase(),
                     maxLines: 2,
@@ -811,6 +848,7 @@ class _StatPage extends StatelessWidget {
                               fontSize: 34,
                               fontWeight: FontWeight.w800,
                               fontFamily: 'monospace',
+                              fontFeatures: [FontFeature.tabularFigures()],
                               height: 1.1,
                             ),
                           ),
@@ -839,6 +877,7 @@ class _StatPage extends StatelessWidget {
                               fontSize: 28,
                               fontWeight: FontWeight.w800,
                               fontFamily: 'monospace',
+                              fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
                           if (unit.isNotEmpty && val != "--") ...[
@@ -857,7 +896,7 @@ class _StatPage extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: isLandscape ? 8 : 12),
         ],
       ),
     );

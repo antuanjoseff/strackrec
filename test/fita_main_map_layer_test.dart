@@ -1,8 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:strack_rec/l10n/app_localizations.dart';
 import 'package:strack_rec/notifiers/alarm_settings_notifier.dart';
+import 'package:strack_rec/ui/app_messages.dart';
 import 'package:strack_rec/utils/map_layers.dart';
 
 class _FakeMapController implements MapLibreMapController {
@@ -87,10 +92,12 @@ void main() {
       final enabledFeatures = enabledGeo['features'] as List<dynamic>;
       expect(enabledFeatures, hasLength(2));
       expect(enabledFeatures[0]['properties'], {
+        'fita_index': 0,
         'disabled': false,
         'reached': false,
       });
       expect(enabledFeatures[1]['properties'], {
+        'fita_index': 1,
         'disabled': false,
         'reached': true,
       });
@@ -98,10 +105,12 @@ void main() {
       final disabledGeo = buildFitaAlarmGeoJson(waypoints, enabled: false);
       final disabledFeatures = disabledGeo['features'] as List<dynamic>;
       expect(disabledFeatures[0]['properties'], {
+        'fita_index': 0,
         'disabled': true,
         'reached': false,
       });
       expect(disabledFeatures[1]['properties'], {
+        'fita_index': 1,
         'disabled': true,
         'reached': false,
       });
@@ -141,6 +150,81 @@ void main() {
       expect(features, hasLength(1));
       expect(features.first['geometry']['coordinates'], [2.8, 41.9]);
       expect(features.first['properties']['disabled'], isTrue);
+    },
+  );
+
+  testWidgets(
+    'showFitaWaypointDetails triggers edit callback and deletes fita with confirmation',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      var editCalled = false;
+      late WidgetRef capturedRef;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            locale: const Locale('ca'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) {
+                  capturedRef = ref;
+                  return const SizedBox();
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      capturedRef.read(alarmSettingsProvider);
+      await tester.pumpAndSettle();
+
+      const fita = FitaWaypoint(latitude: 41.9, longitude: 2.8, meters: 75);
+      capturedRef.read(alarmSettingsProvider.notifier).setFitaWaypoints([fita]);
+      capturedRef.read(alarmSettingsProvider.notifier).setFitaAlarm(true, 75);
+      expect(capturedRef.read(alarmSettingsProvider).fitaEnabled, isTrue);
+
+      // 1. Tap Edit button -> calls onEdit callback
+      AppMessages.showFitaWaypointDetails(
+        tester.element(find.byType(Scaffold)),
+        capturedRef,
+        index: 0,
+        waypoint: fita,
+        enabled: true,
+        distanceMeters: 240,
+        onEdit: () => editCalled = true,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Fita #1'), findsOneWidget);
+      expect(find.text('75 m'), findsOneWidget);
+      expect(find.text('240 m'), findsOneWidget);
+      expect(find.text('Editar'), findsOneWidget);
+
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      expect(editCalled, isTrue);
+
+      // 2. Tap Delete -> confirm -> removes last fita and disables fita alarm
+      AppMessages.showFitaWaypointDetails(
+        tester.element(find.byType(Scaffold)),
+        capturedRef,
+        index: 0,
+        waypoint: fita,
+        enabled: true,
+        onEdit: () {},
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ELIMINAR'));
+      await tester.pumpAndSettle();
+
+      final updated = capturedRef.read(alarmSettingsProvider);
+      expect(updated.configuredFitaWaypoints, isEmpty);
+      expect(updated.fitaEnabled, isFalse);
     },
   );
 }

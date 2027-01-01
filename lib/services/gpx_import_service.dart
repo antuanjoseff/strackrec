@@ -128,7 +128,7 @@ class GpxImportService {
 
     final maxSpeed = MaxSpeedAccumulator();
     for (final point in importedPoints) {
-      maxSpeed.add(point.timestamp, point.speed);
+      maxSpeed.add(point.timestamp, point.speed, position: point.position);
     }
 
     // Bounds recalculats sobre el track complet importat

@@ -509,16 +509,17 @@ Map<String, dynamic> buildFitaAlarmGeoJson(
   required bool enabled,
 }) {
   return _safeGeojson([
-    for (final waypoint in waypoints)
+    for (var i = 0; i < waypoints.length; i++)
       {
         "type": "Feature",
         "geometry": {
           "type": "Point",
-          "coordinates": [waypoint.longitude, waypoint.latitude],
+          "coordinates": [waypoints[i].longitude, waypoints[i].latitude],
         },
         "properties": {
+          "fita_index": i,
           "disabled": !enabled,
-          "reached": enabled && waypoint.reached,
+          "reached": enabled && waypoints[i].reached,
         },
       },
   ]);

@@ -6,37 +6,39 @@ Documentació tècnica de com es calculen la **velocitat màxima** i els **difer
 
 ## 1. Velocitat màxima
 
-El càlcul passa per **tres fases** i comparteix el mateix acumulador (`MaxSpeedAccumulator`) tant en gravació en viu, com en seguiment en viu, recuperació de caché i importació GPX.
+El càlcul passa per **tres fases** i comparteix exactament el mateix filtre (`SpeedSmoother`) i el mateix acumulador (`MaxSpeedAccumulator`) tant en gravació en viu, com en seguiment en viu, recuperació de caché i importació GPX.
 
 ### Paràmetres de configuració
-- `TrackThresholds.speedSmoothingWindow = 5` (mostres per a la mitjana mòbil) — `lib/notifiers/helpers/thresholds.dart`
+- `TrackThresholds.speedSmoothingWindow = 5` (mostres per a la **mediana mòbil**) — `lib/notifiers/helpers/thresholds.dart`
 - `TrackThresholds.speedMinAccuracyMeters = 5.0` (els primers 4 punts) i `speedEstablishedMinAccuracyMeters = 10.0` (a partir del 5è punt)
 - `TrackThresholds.speedMaxAccelerationKmhPerSecond = 10.8` (límit d'acceleració física plausible)
-- `TrackThresholds.maxSustainedSpeedWindowSeconds = 30` (finestra de velocitat sostinguda)
-- `TrackThresholds.maxPeakSpeedWindowSeconds = 6` (finestra mínima per validar un pic ràpid)
+- `TrackThresholds.maxSustainedSpeedWindowSeconds = 30` (finestra de velocitat sostinguda / topall a velocitats baixes)
+- `TrackThresholds.maxPeakSpeedWindowSeconds = 6` (temps mínim de la finestra adaptativa)
+- `TrackThresholds.maxSpeedMinWindowDistanceMeters = 50.0` (distància mínima de la finestra adaptativa)
+- `TrackThresholds.maxSpeedMinNetDisplacementRatio = 0.6` (ràtio mínima línia recta / distància recorreguda per descartar rebots GPS)
 - `TrackSettings.maxSpeedThresholdKmh = 10.0` (configurable entre `1` i `100 km/h`) — `lib/models/track_settings.dart`
 
-### Fase 1 · Velocitat suavitzada punt a punt
-- **Importació GPX** (`Track.computeSmoothedSpeeds` a `lib/models/track.dart`):
-  1. Per a cada parell de punts consecutius calcula `speedKmh = (metres / dtSeconds) * 3.6`.
-  2. Descarta el segment si la precisió d'algun dels dos punts supera el límit (`5 m` inicialment, `10 m` un cop establert) o si l'acceleració implícita supera `lastValidSpeedKmh + 10.8 * dtSeconds` (evita teletransports GPS).
-  3. Calcula la **mitjana mòbil** dels últims **5 segments vàlids**.
-- **Gravació en viu** (`RecordingNotifier._addProcessedPoint` a `lib/notifiers/recording_notifier.dart`):
-  - Descarta salts anòmals (`step >= 200 m` o `rawSpeedKmh > 130 km/h`, buidant la finestra de mostres) i aplica la mitjana mòbil dels últims **5 segments vàlids** (`step > 0.2 m`).
-- **Seguiment en viu** (`LiveFollowStatsNotifier` a `lib/notifiers/live_follow_stats_notifier.dart`):
-  - Aplica els mateixos filtres de precisió, acceleració màxima i mitjana mòbil de 5 mostres.
+### Fase 1 · Velocitat suavitzada punt a punt (`SpeedSmoother`)
+Unificat a `lib/utils/max_speed.dart` i utilitzat per `Track.computeSmoothedSpeeds` (importació GPX), `RecordingNotifier` (gravació en viu) i `LiveFollowStatsNotifier` (seguiment en viu):
+1. Per a cada parell de punts consecutius calcula `speedKmh = (metres / dtSeconds) * 3.6`.
+2. Descarta el segment si la precisió d'algun dels dos punts supera el límit (`5 m` inicialment, `10 m` un cop establert), si és un salt anòmal (`>= 200 m` o `> 130 km/h`, que a més reinicia la finestra) o si l'acceleració implícita supera `lastValidSpeedKmh + 10.8 * dtSeconds`.
+3. Calcula la **mediana mòbil** dels últims **5 segments vàlids** (un salt aïllat queda descartat sense contaminar les lectures següents).
 
 ### Fase 2 · Acumulador de doble finestra (`MaxSpeedAccumulator`)
-Implementat a `lib/utils/max_speed.dart`. A cada lectura `(time, speed)` manté dues mètriques independents usant el **mínim dins una finestra temporal mòbil** (`_minimumOverWindow`):
+Implementat a `lib/utils/max_speed.dart`. A cada lectura `(time, speed, position)` manté dues mètriques independents usant el **mínim dins la finestra**:
 
 1. **`sustained` (`maxSustainedSpeed`) — Finestra de `30 s`**  
-   Velocitat més alta que s'ha mantingut **continuadament durant 30 segons** (el màxim del mínim de cada finestra `[t - 30s, t]`).
-2. **`smoothed` (`maxSmoothedSpeed`) — Finestra de `6 s`**  
-   Pic de velocitat suavitzada mantingut **com a mínim 6 segons** (`[t - 6s, t]`). Això elimina tant rebots GPS en arrencar un track com pics aïllats de 1–4 segons en sortir d'un túnel o bosc, però captura ràpidament acceleracions reals (p. ex. en bicicleta).
+   Velocitat més alta que s'ha mantingut **continuadament durant 30 segons** (`[t - 30s, t]`).
+2. **`smoothed` (`maxSmoothedSpeed`) — Finestra adaptativa (`≥ 6 s` i `≥ 50 m`, topall `30 s`)**  
+   S'adapta automàticament al ritme de cada activitat:
+   - **Senderisme (~6 km/h):** per fer `50 m` necessita uns **30 s** sostinguts.
+   - **Running (~12 km/h):** per fer `50 m` necessita uns **15 s** sostinguts.
+   - **Bicicleta (~30 km/h) / Cotxe (~90 km/h):** en **6 s** ja supera els `50 m` → aplica el mínim de **6 s** sostinguts.
+   - **Control anti-rebot (zig-zag GPS):** si la distància en línia recta entre l'inici i el final de la finestra és inferior al **60%** de la distància recorreguda (`netDistance / windowDistance < 0.6`), la finestra es descarta.
 
-Detalls de robustesa de `_minimumOverWindow`:
-- Si no hi ha cap mostra anterior o igual a `t - finestra`, retorna `null` (no emet màxim fins completar la durada mínima).
-- Si la mostra exacta al límit `t - finestra` cau entre dos punts GPS irregulars, **interpola linealment** la velocitat en el segon exacte del límit.
+Detalls de robustesa:
+- Si no s'ha completat la durada/distància mínima, retorna `null` (no emet màxim fins completar la finestra).
+- Si la mostra exacta al límit cau entre dos punts GPS irregulars, **interpola linealment** la velocitat en el segon exacte del límit.
 - Si arriba un valor invàlid (`NaN`, `< 0`) o un timestamp fora d'ordre, la finestra es reinicia (`_recent.clear()`) perquè una dada corrupta no pugui fer pont.
 
 ### Fase 3 · Selecció final segons el llindar (`selectMaxSpeed`)
@@ -44,7 +46,7 @@ Detalls de robustesa de `_minimumOverWindow`:
 smoothed > threshold ? smoothed : sustained
 ```
 - **Ritme lent / senderisme** (`smoothed <= maxSpeedThresholdKmh`, per defecte `<= 10 km/h`): es mostra **`sustained`** (30 s).
-- **Ritme ràpid / bicicleta** (`smoothed > maxSpeedThresholdKmh`): es mostra **`smoothed`** (6 s).
+- **Ritme ràpid / running, bicicleta, cotxe** (`smoothed > maxSpeedThresholdKmh`): es mostra **`smoothed`** (finestra adaptativa `≥ 6 s` i `≥ 50 m` amb control anti-rebot).
 - Com que `TrackStats` desa tant `maxSustainedSpeed` com `maxSmoothedSpeed`, canviar el llindar als ajustos recalcula `maxSpeed` a l'instant sense esperar noves lectures GPS.
 
 ---

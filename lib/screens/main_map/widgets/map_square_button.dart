@@ -12,6 +12,8 @@ class MapSquareButton extends StatelessWidget {
   final Widget? child;
   final VoidCallback? onTap;
   final MapButtonStyle style;
+  final double size;
+  final bool circular;
 
   const MapSquareButton({
     super.key,
@@ -20,24 +22,23 @@ class MapSquareButton extends StatelessWidget {
     this.onTap,
     this.style =
         MapButtonStyle.control, // Per defecte és el control superior de marca
+    this.size = 56.0,
+    this.circular = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final bool isAction = style == MapButtonStyle.action;
-
-    // 🚀 RECTIFICACIÓ SÍNCRONA DE GRANELL:
-    // - Passem de 48px a 56px de diàmetre horitzontal i vertical.
-    // - D'aquesta manera queden exactament igual d'amples i alts que el botó de les tisores.
-    // - Deixem el border-radius en 16.0 perquè conservi la forma quadrada arrodonida.
-    const double buttonSize = 56.0;
-    final double currentRadius = isAction
-        ? 18.0
-        : 16.0; // 🎯 Pugem una mica el radi proporcionalment
+    final double currentRadius = circular
+        ? size / 2
+        : (isAction ? 18.0 : 16.0);
+    final double iconSize = circular
+        ? (isAction ? 22 : 20)
+        : (isAction ? 26 : 24);
 
     return Container(
-      width: buttonSize, // 🎯 56px d'ample
-      height: buttonSize, // 🎯 56px d'alt
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         // 🟢 TOTS ELS BOTONS DEL MAPA COMPARTEIXEN ARA EL MATEIX FONS SÒLID CORPORATIU
         color: AppColors.primary,
@@ -64,9 +65,7 @@ class MapSquareButton extends StatelessWidget {
                           icon,
                           // 🟢 Superiors: Icona blanca | 🔴 Inferiors: Vermell elèctric d'acció/gravació
                           color: isAction ? AppColors.redAlert : Colors.white,
-                          size: isAction
-                              ? 26
-                              : 24, // 🎯 Pugem una mica la icona (de 22 a 24) perquè acompanyi la nova mida
+                          size: iconSize,
                         )
                       : const SizedBox.shrink()),
             ),

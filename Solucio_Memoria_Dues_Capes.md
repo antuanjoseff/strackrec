@@ -8,7 +8,7 @@ A causa de la fragmentació de memòria a l'assignador natiu d'Android (`jemallo
 
 ## 2. L'Arquitectura de Dues Capes
 
-En lloc de reconstruir tot el track des del punt 0 cada 2 segons, dividim la visualització del track al mapa en dues capes que comparteixen el mateix estil visual (línia vermella, gruix 4.0, extrems arrodonits):
+En lloc de reconstruir tot el track des del punt 0 cada 2 segons, dividim la visualització del track al mapa en dues capes que comparteixen el mateix estil visual dinàmic (color i gruix sincronitzats amb `trackSettingsProvider`, extrems arrodonits) i queden per sota de les capes de selecció (`selected_segment_casing_layer` / `selected_segment_layer`) perquè l'eina de tisores (`MapScissorsButtons`) també es vegi sobre la cua viva:
 
 ```
 [Inici del track] ====== CAPA 1: TRACK BASE (Consolidada) ======> [Punt K] ====== CAPA 2: CUA VIVA ======> [Posició actual]
@@ -18,7 +18,7 @@ En lloc de reconstruir tot el track des del punt 0 cada 2 segons, dividim la vis
 
 ### Capa 1: Track Base (`track_line`)
 - Conté la ruta consolidada des del primer punt fins a l'últim punt consolidat $K$.
-- **Només s'actualitza un cop cada 100 metres** (o el llindar configurat).
+- **Només s'actualitza un cop cada 150 metres** (o el llindar configurat).
 - Per a una sortida de 10 km, s'actualitza només 100 vegades en tota la ruta (en lloc de 7.200 vegades).
 
 ### Capa 2: Cua Viva (`track_animating_segment`)
@@ -36,7 +36,7 @@ Com que la Capa 2 comença exactament a la coordenada del punt $K$ (on acaba la 
 El llindar de distància per a la consolidació es defineix a:
 `lib/notifiers/helpers/thresholds.dart`:
 ```dart
-static const double mapTrackConsolidationDistanceMeters = 100.0;
+static const double mapTrackConsolidationDistanceMeters = 150.0;
 ```
 Aquest valor es pot ajustar fàcilment si en el futur es vol consolidar amb més o menys freqüència (p. ex. 50 m o 200 m).
 

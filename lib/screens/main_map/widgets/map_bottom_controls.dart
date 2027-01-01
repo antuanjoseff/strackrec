@@ -19,6 +19,7 @@ class MapBottomControls extends ConsumerStatefulWidget {
   final VoidCallback onToggleRecordingSubmenu;
   final VoidCallback onToggleNavigationSubmenu;
   final VoidCallback onToggleChart;
+  final bool vertical;
 
   const MapBottomControls({
     super.key,
@@ -31,6 +32,7 @@ class MapBottomControls extends ConsumerStatefulWidget {
     required this.onToggleChart,
     required this.onToggleRecordingSubmenu,
     required this.onToggleNavigationSubmenu,
+    this.vertical = false,
   });
 
   @override
@@ -66,6 +68,19 @@ class _MapBottomControlsState extends ConsumerState<MapBottomControls> {
     final Color statusColor = isRecordingActive
         ? Colors.red.shade700
         : Colors.green.shade700;
+
+    if (widget.vertical) {
+      return MenuBar(
+        isChartCollapsed: widget.isChartCollapsed,
+        recordingState: recordingState,
+        navState: navState,
+        hasTrack: hasTrack,
+        onRecordingTap: widget.onToggleRecordingSubmenu,
+        onNavigationTap: widget.onToggleNavigationSubmenu,
+        onToggleChart: widget.onToggleChart,
+        vertical: true,
+      );
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,

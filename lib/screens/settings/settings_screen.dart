@@ -36,26 +36,29 @@ class SettingsScreen extends ConsumerWidget {
         alarms.timeEnabled;
 
     final gpsLocked = isAlarmActive || isTrackActive;
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
 
     return Scaffold(
       backgroundColor: AppColors.white,
       appBar: AppBar(
         backgroundColor: AppColors.primary,
         title: Text(t.settings),
-        toolbarHeight: 80,
+        centerTitle: isLandscape ? true : null,
+        toolbarHeight: isLandscape ? 46 : 80,
       ),
       // 🛡️ SafeArea: evita que les cel·les inferiors quedin per sota dels
       // botons de navegació del SO (gestures o barra de 3 botons).
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(isLandscape ? 10 : 16),
           child: LayoutBuilder(
             builder: (context, constraints) {
               // 📐 Adaptem l'alçada de les cel·les perquè el grid capi sense scroll
-              const crossAxisCount = 2;
-              const spacing = 16.0;
+              final crossAxisCount = isLandscape ? 4 : 2;
+              final spacing = isLandscape ? 10.0 : 16.0;
               const itemCount = 7;
-              const minCellHeight = 120.0;
+              final minCellHeight = isLandscape ? 104.0 : 120.0;
 
               final rows = (itemCount / crossAxisCount).ceil();
               final cellWidth =
@@ -63,8 +66,8 @@ class SettingsScreen extends ConsumerWidget {
                   crossAxisCount;
               final availableCellHeight =
                   (constraints.maxHeight - (rows - 1) * spacing) / rows;
-              // Si la pantalla és massa baixa (p. ex. horitzontal), mantenim
-              // una alçada mínima i deixem l'scroll actiu com a alternativa
+              // Si la pantalla és massa baixa, mantenim una alçada mínima i deixem
+              // l'scroll vertical actiu com a seguretat.
               final fitsWithoutScroll = availableCellHeight >= minCellHeight;
               final cellHeight = fitsWithoutScroll
                   ? availableCellHeight
@@ -266,9 +269,13 @@ class _SettingsTile extends StatelessWidget {
             children: [
               SizedBox.expand(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
+                  padding: EdgeInsets.symmetric(
                     horizontal: 12,
-                    vertical: 20,
+                    vertical:
+                        MediaQuery.sizeOf(context).width >
+                            MediaQuery.sizeOf(context).height
+                        ? 12
+                        : 20,
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -279,7 +286,15 @@ class _SettingsTile extends StatelessWidget {
                       if (customIcon != null)
                         customIcon!
                       else
-                        Icon(icon, size: 40, color: colorElements),
+                        Icon(
+                          icon,
+                          size:
+                              MediaQuery.sizeOf(context).width >
+                                  MediaQuery.sizeOf(context).height
+                              ? 34
+                              : 40,
+                          color: colorElements,
+                        ),
 
                       const SizedBox(height: 8),
                       Expanded(

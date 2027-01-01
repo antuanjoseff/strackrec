@@ -466,28 +466,114 @@ class _BarometerSettingsTabState extends ConsumerState<MdtSettingsTab> {
         ? "${selLat.toStringAsFixed(1)}_${selLon.toStringAsFixed(1)}"
         : "";
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
-      appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        iconTheme: const IconThemeData(color: Colors.white),
-        title: Text(
-          t.demManagerTitle,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
+
+    final infoBanner = AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeInOut,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.skyBlueDark.withAlpha(214),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withAlpha(30)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => setState(() => _isHudCollapsed = !_isHudCollapsed),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    _isHudCollapsed ? t.demManagerTitle : t.demManagerDesc,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      height: 1.35,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: _isHudCollapsed ? 1 : 4,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  _isHudCollapsed
+                      ? Icons.keyboard_arrow_down_rounded
+                      : Icons.keyboard_arrow_up_rounded,
+                  color: Colors.white70,
+                  size: 22,
+                ),
+              ],
+            ),
           ),
-        ),
-        elevation: 0,
-        actions: [
-          CompassScalePanel(
-            showScale: false,
-            onTapCompass: () =>
-                _mapController?.animateCamera(CameraUpdate.bearingTo(0)),
-          ),
+          if (!_isHudCollapsed) ...[
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isLimitReached
+                        ? Colors.red.withAlpha(76)
+                        : Colors.white.withAlpha(38),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    "Zones: $downloadedCount / $_maxDownloadedCellsLimit",
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                const Row(
+                  children: [
+                    Icon(Icons.zoom_in, color: Colors.orangeAccent, size: 16),
+                  ],
+                ),
+              ],
+            ),
+          ],
         ],
       ),
+    );
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F5F7),
+      appBar: isLandscape
+          ? null
+          : AppBar(
+              backgroundColor: AppColors.primary,
+              iconTheme: const IconThemeData(color: Colors.white),
+              title: Text(
+                t.demManagerTitle,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              elevation: 0,
+              actions: [
+                CompassScalePanel(
+                  showScale: false,
+                  onTapCompass: () =>
+                      _mapController?.animateCamera(CameraUpdate.bearingTo(0)),
+                ),
+              ],
+            ),
       body: Stack(
         children: [
           Positioned.fill(
@@ -615,97 +701,87 @@ class _BarometerSettingsTabState extends ConsumerState<MdtSettingsTab> {
               ),
             ),
 
-          Positioned(
-            top: 12,
-            left: 12,
-            right: 12,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeInOut,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.skyBlueDark.withAlpha(214),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withAlpha(30)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () =>
-                        setState(() => _isHudCollapsed = !_isHudCollapsed),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          if (!isLandscape)
+            Positioned(top: 12, left: 12, right: 12, child: infoBanner)
+          else ...[
+            Positioned(
+              top: 0,
+              left: 0,
+              child: SafeArea(
+                bottom: false,
+                right: false,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8, left: 10),
+                  child: SizedBox(
+                    width: 280,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Text(
-                            _isHudCollapsed
-                                ? t.demManagerTitle
-                                : t.demManagerDesc,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              height: 1.35,
-                              fontWeight: FontWeight.w500,
+                        Material(
+                          color: AppColors.primary,
+                          elevation: 4,
+                          borderRadius: BorderRadius.circular(12),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => Navigator.of(context).maybePop(),
+                            child: Container(
+                              height: 38,
+                              padding: const EdgeInsets.only(
+                                left: 6,
+                                right: 14,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.arrow_back,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      t.demManagerTitle,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                            maxLines: _isHudCollapsed ? 1 : 4,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          _isHudCollapsed
-                              ? Icons.keyboard_arrow_down_rounded
-                              : Icons.keyboard_arrow_up_rounded,
-                          color: Colors.white70,
-                          size: 22,
-                        ),
+                        const SizedBox(height: 8),
+                        infoBanner,
                       ],
                     ),
                   ),
-                  if (!_isHudCollapsed) ...[
-                    const SizedBox(height: 10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isLimitReached
-                                ? Colors.red.withAlpha(76)
-                                : Colors.white.withAlpha(38),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            "Zones: $downloadedCount / $_maxDownloadedCellsLimit",
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        const Row(
-                          children: [
-                            Icon(
-                              Icons.zoom_in,
-                              color: Colors.orangeAccent,
-                              size: 16,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
-          ),
+            Positioned(
+              top: 0,
+              right: 0,
+              child: SafeArea(
+                bottom: false,
+                left: false,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8, right: 10),
+                  child: CompassScalePanel(
+                    showScale: false,
+                    onTapCompass: () => _mapController?.animateCamera(
+                      CameraUpdate.bearingTo(0),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
 
           if (_userMovedMap && userPositionState != null)
             Positioned(

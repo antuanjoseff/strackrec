@@ -23,7 +23,7 @@ class RecordingNotifier extends Notifier<Track> {
   DateTime? _stopStart;
   bool _isStopped = false;
   Timer? _gpsTimeoutTimer;
-  final List<_SpeedSample> _recentSpeedSamples = <_SpeedSample>[];
+  final SpeedSmoother _speedSmoother = SpeedSmoother();
   double _speedSum = 0.0;
   int _speedCount = 0;
   double _movingSpeedSum = 0.0;
@@ -100,7 +100,7 @@ class RecordingNotifier extends Notifier<Track> {
     double newMin = state.stats.minElevation;
 
     double calculatedDistanceAtPoint = newDistance;
-    double currentSpeedKmh = 0.0;
+    double currentSpeedKmh = _speedSmoother.add(newPoint);
 
     if (state.points.isNotEmpty) {
       final lastPoint = state.points.last;
@@ -126,27 +126,9 @@ class RecordingNotifier extends Notifier<Track> {
       if (step.isFinite && !isAnomalousJump) {
         newDistance += step;
         calculatedDistanceAtPoint = newDistance;
-
-        if (timeDiffSeconds > 0.0 && step > 0.2) {
-          _recentSpeedSamples.add(
-            _SpeedSample(timestamp: newPoint.timestamp, speed: rawSpeedKmh),
-          );
-          if (_recentSpeedSamples.length > Track.smoothedSpeedWindow) {
-            _recentSpeedSamples.removeAt(0);
-          }
-        }
       } else if (isAnomalousJump) {
-        // En cas de salt anòmal (teletransport/túnel/rebot), no acumulem velocitat ni distància aberrant
-        _recentSpeedSamples.clear();
+        // En cas de salt anòmal (teletransport/túnel/rebot), no acumulem distància aberrant
         calculatedDistanceAtPoint = newDistance;
-      }
-
-      if (_recentSpeedSamples.isNotEmpty) {
-        currentSpeedKmh =
-            _recentSpeedSamples
-                .map((sample) => sample.speed)
-                .reduce((sum, speed) => sum + speed) /
-            _recentSpeedSamples.length;
       }
     }
 
@@ -155,7 +137,11 @@ class RecordingNotifier extends Notifier<Track> {
       speed: currentSpeedKmh,
     );
 
-    _maxSpeed.add(newPoint.timestamp, currentSpeedKmh);
+    _maxSpeed.add(
+      newPoint.timestamp,
+      currentSpeedKmh,
+      position: newPoint.position,
+    );
 
     final gain = _elevationGain.add(newPoint.altitude);
     newAscent = gain.ascent;
@@ -478,7 +464,7 @@ class RecordingNotifier extends Notifier<Track> {
 
   void _resetIncrementalState() {
     _maxSpeed = MaxSpeedAccumulator();
-    _recentSpeedSamples.clear();
+    _speedSmoother.reset();
     _speedSum = 0.0;
     _speedCount = 0;
     _movingSpeedSum = 0.0;
@@ -490,7 +476,7 @@ class RecordingNotifier extends Notifier<Track> {
   void _rebuildIncrementalState(List<UserPosition> points) {
     _resetIncrementalState();
     for (final point in points) {
-      _maxSpeed.add(point.timestamp, point.speed);
+      _maxSpeed.add(point.timestamp, point.speed, position: point.position);
       _elevationGain.add(point.altitude);
       _speedSum += point.speed;
       _speedCount += 1;
@@ -499,21 +485,8 @@ class RecordingNotifier extends Notifier<Track> {
         _movingSpeedCount += 1;
       }
     }
-
-    for (final point
-        in points.reversed.take(Track.smoothedSpeedWindow).toList().reversed) {
-      _recentSpeedSamples.add(
-        _SpeedSample(timestamp: point.timestamp, speed: point.speed),
-      );
-    }
+    _speedSmoother.restore(points);
   }
-}
-
-class _SpeedSample {
-  const _SpeedSample({required this.timestamp, required this.speed});
-
-  final DateTime timestamp;
-  final double speed;
 }
 
 // Proveïdor centralitzat de la gravació

@@ -1,4 +1,5 @@
 // lib/stats/satellites/screens/satellite_detail_screen.dart
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:strack_rec/l10n/app_localizations.dart';
 import 'package:strack_rec/theme/app_colors.dart';
@@ -41,7 +42,9 @@ class _SatelliteDetailScreenState extends State<SatelliteDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final double radarSize = MediaQuery.of(context).size.width * 0.85;
+    final size = MediaQuery.sizeOf(context);
+    final isLandscape = size.width > size.height;
+    final double radarSize = size.width * 0.85;
     final t = AppLocalizations.of(context)!;
 
     return Scaffold(
@@ -49,6 +52,7 @@ class _SatelliteDetailScreenState extends State<SatelliteDetailScreen> {
         title: Text(t.satelliteSkyplotTitle),
         backgroundColor: AppColors.primary,
         centerTitle: true,
+        toolbarHeight: isLandscape ? 46 : null,
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8.0),
@@ -119,6 +123,87 @@ class _SatelliteDetailScreenState extends State<SatelliteDetailScreen> {
           final galileoCount = _satelliteCountForConstellation(satellites, 6);
           final beidouCount = _satelliteCountForConstellation(satellites, 5);
 
+          final legendCard = Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            margin: const EdgeInsets.only(top: 4.0, right: 8.0),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildLegendRow(t.satelliteConstellationGps, 1, gpsCount),
+                _buildLegendRow(
+                  t.satelliteConstellationGlonass,
+                  3,
+                  glonassCount,
+                ),
+                _buildLegendRow(
+                  t.satelliteConstellationGalileo,
+                  6,
+                  galileoCount,
+                ),
+                _buildLegendRow(t.satelliteConstellationBeidou, 5, beidouCount),
+              ],
+            ),
+          );
+
+          if (isLandscape) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final double landscapeRadarSize = math.min(
+                      constraints.maxHeight - 8,
+                      constraints.maxWidth * 0.42,
+                    );
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: landscapeRadarSize,
+                          height: landscapeRadarSize,
+                          child: CustomPaint(
+                            painter: SkyplotPainter(
+                              satellites: filtered,
+                              parseFn: _parseConstellation,
+                              useFlags: _useFlags,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildTelemetryPanel(
+                                    satellites.length,
+                                    usedCount,
+                                  ),
+                                  legendCard,
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Expanded(child: _buildGarminBarChart(filtered)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            );
+          }
+
           return ListView(
             padding: const EdgeInsets.all(16.0),
             children: [
@@ -131,44 +216,7 @@ class _SatelliteDetailScreenState extends State<SatelliteDetailScreen> {
                   _buildTelemetryPanel(satellites.length, usedCount),
 
                   // Lado derecho: La leyenda de formas geométricas alineada arriba
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    margin: const EdgeInsets.only(top: 4.0, right: 8.0),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.shade200),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _buildLegendRow(
-                          t.satelliteConstellationGps,
-                          1,
-                          gpsCount,
-                        ),
-                        _buildLegendRow(
-                          t.satelliteConstellationGlonass,
-                          3,
-                          glonassCount,
-                        ),
-                        _buildLegendRow(
-                          t.satelliteConstellationGalileo,
-                          6,
-                          galileoCount,
-                        ),
-                        _buildLegendRow(
-                          t.satelliteConstellationBeidou,
-                          5,
-                          beidouCount,
-                        ),
-                      ],
-                    ),
-                  ),
+                  legendCard,
                 ],
               ),
               const SizedBox(height: 20),
